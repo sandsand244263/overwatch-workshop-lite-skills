@@ -3581,6 +3581,81 @@ def check_balance(text, problems, strict=False, raw_masked=None):
                          "括号不配对：左括号 %d 个、右括号 %d 个（删掉一个就会这样）" % (opens, closes)))
 
 
+
+def check_dangling_dot(masked, problems):
+    """点号后面没有成员名（`全局.` / `事件玩家.` 后面空着，或者跟了不是名字的东西）。
+
+    依据（issue #19，2026-12-05 用户实机）：导入被拒，原话「第 307 行：“。”之后应有一个值」。
+    点号在本语言里只有一个用法：「前缀.变量名」，成员名必须是英文字母/下划线开头。
+    后面是空白、行尾、运算符、右括号，或者写成中文名，游戏都在点号处报「之后应有一个值」，
+    且行号常常指偏（issue 里作者自己也说“可能已发生偏移”）。
+
+    误报面（2026-12-05 实测）：14 份真实语料 0 命中；tools/probes 下 283 份 .ow 只有两个
+    **故意的坏样本**命中（attacker-in-global.ow 的 `攻击者.生命值`、old-hero-name.ow 的
+    `全局.测试`），它们本来就要报错。小数（0.500）已排除；字符串、行尾注释、块注释里的点
+    在 mask 之后是空格，不会命中。
+    """
+    for m in re.finditer(r"\.(?![A-Za-z_])", masked):
+        i = m.start()
+        if i and masked[i - 1].isdigit():
+            continue                      # 0.500 这类小数
+        ln = masked.count("\n", 0, i) + 1
+        col = i - (masked.rfind("\n", 0, i) + 1)
+        tail = masked[i:i + 12].split("\n")[0].strip()
+        problems.append((ln, "error",
+                         "点号后面没有变量名（%s）：点号只能接成员名，游戏会报“。”之后应有一个值"
+                         % (("后面是「%s」" % tail) if tail else "行尾就是点号"), col))
+
+
+def check_bracket_pair(masked, problems):
+    """方括号 / 圆括号的配平，并且把没配上的那个括号定位到行（issue #19）。
+
+    `check_balance` 只报「总数不对」、不给行号；方括号以前**完全没查**：
+    `全局.arr[0 = 5;` 这种能一路放行（2026-12-05 实测，issue #19 第 4 条报的
+    「`事件玩家.DamageState[o]` 之后应有“)”」就是这一类）。
+
+    依据（issue #19）：作者实机导入报「`事件玩家.DamageState[o]` 之后应有“)”」，
+    典型成因是下标里少了/多了括号、或数字 0 写成字母 o（后者由「值名不存在」另行报出）。
+    括号总数配平是必要条件：真机实测删一个 `)` 就被拒（E-95，2026-10-26 的 P16 探针）。
+
+    误报面（2026-12-05 实测）：14 份真实语料 0 命中（圆括号、方括号全部配平）；
+    tools/probes 下 283 份 .ow 里除故意的坏样本外 0 命中。
+    字符串与注释里的括号在 mask 之外，不算。
+    """
+    stack = []          # [(括号字符, 偏移)]
+    extra = []          # 找不到开括号的闭括号
+    for m in re.finditer(r"[()\[\]]", masked):
+        ch = m.group(0)
+        if ch in "([":
+            stack.append((ch, m.start()))
+            continue
+        want = "(" if ch == ")" else "["
+        for k in range(len(stack) - 1, -1, -1):
+            if stack[k][0] == want:
+                del stack[k:]           # 连同里层没配上的一起弹掉（真错时通常只有一个）
+                break
+        else:
+            extra.append((ch, m.start()))
+
+    def _pos(off):
+        return masked.count("\n", 0, off) + 1, off - (masked.rfind("\n", 0, off) + 1)
+
+    for ch, off in stack:
+        ln, col = _pos(off)
+        if ch == "[":
+            problems.append((ln, "error",
+                             "方括号「[」没有闭合（这一行的「[」找不到对应的「]」）："
+                             "游戏会报「之后应有 )」或「之后应有一个值」", col))
+        else:
+            problems.append((ln, "error",
+                             "左括号「(」没有闭合（这一行的「(」找不到对应的「)」）："
+                             "游戏会报「之后应有 )」", col))
+    for ch, off in extra:
+        ln, col = _pos(off)
+        problems.append((ln, "error",
+                         "多了一个「%s」：这一行的右括号前面找不到对应的左括号" % ch, col))
+
+
 def check_victory_in_loop(text, problems):
     """循环里宣告胜利后没有退出（中断/返回），会每秒重复宣告。
 
@@ -6500,6 +6575,8 @@ def lint(path, sigs, labels, settings=None, options=None, required=None, event_p
     check_setting_bools(text, problems, aliases=setting_aliases)
     check_empty_setting_values(text, problems)
     check_balance(text, problems, strict=strict, raw_masked=mask_text(raw.replace("\\r\\n", "\\n")))
+    check_dangling_dot(masked, problems)
+    check_bracket_pair(masked, problems)
     check_victory_in_loop(text, problems)
     check_prestart_damage(text, problems)
     check_prestart_counter(text, problems)
