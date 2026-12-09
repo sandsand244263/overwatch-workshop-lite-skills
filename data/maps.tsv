@@ -53,6 +53,7 @@ YOASOBI	0000000015E7.09F	0	unknown
 “狂鼠”的补给狩猎	00000000165E.09F	0	unknown
 “狂鼠”的补给狩猎	00000000165F.09F	0	unknown
 “狂鼠”的补给狩猎	000000001660.09F	0	unknown
+“狂鼠”的补给狩猎	0000000016D3.09F	0	unknown
 一走了之	000000001630.09F	0	unknown
 万圣节吉拉德堡	000000000836.09F	1	unknown
 万圣节好莱坞	0000000006AB.09F	1	unknown
@@ -61,12 +62,14 @@ YOASOBI	0000000015E7.09F	0	unknown
 专属奖励	0000000015F2.09F	0	unknown
 中城	000000000B4C.09F	0	unknown
 为你推荐	0000000015B2.09F	0	unknown
+争霸之战战令	0000000016EA.09F	0	unknown
 五行大学 - 水学院	000000001375.09F	0	unknown
 伊利奥斯	00000000066D.09F	0	unknown
 伊利奥斯 - 废墟	00000000127B.09F	0	unknown
 伊利奥斯废墟	00000000073E.09F	0	unknown
 伊利奥斯深井	00000000073A.09F	0	unknown
 伊利奥斯灯塔	00000000073D.09F	0	unknown
+伊芙计划	0000000016D7.09F	0	unknown
 佩特拉	000000000890.09F	0	unknown
 冠军加冕	000000001671.09F	0	unknown
 冠军加冕	000000001672.09F	0	unknown
@@ -88,12 +91,16 @@ YOASOBI	0000000015E7.09F	0	unknown
 周年共庆	0000000015DA.09F	0	unknown
 哈瓦那	000000000A44.09F	0	unknown
 哥德堡	000000000BD6.09F	0	unknown
+商城	0000000016E0.09F	0	unknown
 商城礼包	00000000162D.09F	0	unknown
 商城礼包	00000000162E.09F	0	unknown
 商城礼包	000000001682.09F	0	unknown
 商城礼包	0000000016B2.09F	0	unknown
 商城礼包	0000000016B3.09F	0	unknown
 商城礼包	0000000016CF.09F	0	unknown
+商城礼包	0000000016E1.09F	0	unknown
+商城礼包	0000000016E2.09F	0	unknown
+商城礼包	0000000016E3.09F	0	unknown
 团队竞逐	00000000164C.09F	0	unknown
 团队竞逐	0000000016A5.09F	0	unknown
 国王大道	0000000000D4.09F	0	unknown
@@ -125,6 +132,8 @@ YOASOBI	0000000015E7.09F	0	unknown
 守望先锋世界杯来了！	0000000015C8.09F	0	unknown
 守望先锋世界杯来了！	000000001651.09F	0	unknown
 守望先锋冠军系列赛2026	000000001568.09F	0	unknown
+守望先锋冠军系列赛全球总决赛	0000000016E7.09F	0	unknown
+守望先锋冠军系列赛全球总决赛	000000001704.09F	0	unknown
 守望先锋胜利	000000001550.09F	0	unknown
 守望后卫	00000000156F.09F	0	unknown
 寄叶计划	00000000154C.09F	0	unknown
@@ -205,6 +214,7 @@ YOASOBI	0000000015E7.09F	0	unknown
 极乐卫士	0000000015CE.09F	0	unknown
 格里姆火山	0000000013BA.09F	0	unknown
 格里姆火山	0000000016AC.09F	0	unknown
+正义之约	0000000016EC.09F	0	unknown
 永劫无间	00000000145C.09F	0	unknown
 沃斯卡娅工业区	0000000001DB.09F	0	unknown
 泰晤士区	000000001257.09F	0	unknown
@@ -218,8 +228,10 @@ YOASOBI	0000000015E7.09F	0	unknown
 漓江塔庭院	000000000745.09F	0	unknown
 漓江塔控制中心	00000000071A.09F	1	unknown
 漓江塔控制中心	000000000744.09F	0	unknown
+激战打响	0000000016EE.09F	0	unknown
 火药桶矿井	000000001271.09F	0	unknown
 特价	00000000154D.09F	0	unknown
+特惠！	0000000016ED.09F	0	unknown
 生命的代价	00000000167B.09F	0	unknown
 生态监测站：南极洲	0000000006D1.09F	0	unknown
 生态监测站：南极洲	00000000070D.09F	1	unknown
@@ -243,6 +255,7 @@ YOASOBI	0000000015E7.09F	0	unknown
 神话商城	000000001659.09F	0	unknown
 神话商城	00000000167C.09F	0	unknown
 神话商城	0000000016D1.09F	0	unknown
+神话商城	0000000016E9.09F	0	unknown
 究极皮肤	0000000015FA.09F	0	unknown
 竞技比赛2026	0000000013F8.09F	0	unknown
 竞技比赛更新	00000000164E.09F	0	unknown
@@ -250,6 +263,7 @@ YOASOBI	0000000015E7.09F	0	unknown
 竞技比赛竞逐活动	0000000015D2.09F	0	unknown
 竞技比赛竞逐活动	000000001603.09F	0	unknown
 竞技比赛竞逐活动	00000000167E.09F	0	unknown
+竞逐	0000000016E6.09F	0	unknown
 红杉水坝	000000001260.09F	0	unknown
 继承者	0000000015E4.09F	0	unknown
 维多利亚竞技场	0000000012AA.09F	0	unknown
@@ -280,8 +294,10 @@ YOASOBI	0000000015E7.09F	0	unknown
 越狱	00000000167A.09F	0	unknown
 蹦跳白兔	0000000015B1.09F	0	unknown
 轰轰钻机挖宝开启	0000000015ED.09F	0	unknown
+轰轰钻机挖宝开启	0000000016D8.09F	0	unknown
 返场战令	0000000016DE.09F	0	unknown
 进入虚空	00000000159C.09F	0	unknown
+迷雾重重	0000000016E8.09F	0	unknown
 里约热内卢	000000000AFC.09F	0	unknown
 里阿尔托	000000000871.09F	0	unknown
 釜山	0000000007E2.09F	0	unknown
@@ -296,6 +312,7 @@ YOASOBI	0000000015E7.09F	0	unknown
 阿德勒斯布鲁恩	0000000007F4.09F	1	unknown
 阿特利斯	000000000F35.09F	0	unknown
 阿育陀耶	0000000007A1.09F	0	unknown
+震后余波	0000000016E5.09F	0	unknown
 霓虹枢纽	00000000102C.09F	0	unknown
 香巴里寺院	000000000C85.09F	0	unknown
 马克西米里安的秘宝	00000000154E.09F	0	unknown
