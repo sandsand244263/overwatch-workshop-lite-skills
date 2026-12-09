@@ -27,13 +27,19 @@ def _data():
 
 
 def get(key, env=None):
-    """取一个本机路径：环境变量优先，其次 local_paths.json，都没有返回空串。"""
+    """取一个本机路径：环境变量优先，其次 local_paths.json，都没有返回空串。
+
+    数字也照收（返回字符串）：白名单那种 `"asset_gap_allowed": 1` 用整数写更自然，
+    早先只认字符串会让它静默变成空串（2026-12-09 踩过一次）。
+    """
     if env:
         v = os.environ.get(env)
         if v:
             return v
-    v = _data().get(key) or ""
-    return v.strip() if isinstance(v, str) else ""
+    v = _data().get(key)
+    if v is None or v == "":
+        return ""
+    return str(v).strip()
 
 
 def corpus_dir():

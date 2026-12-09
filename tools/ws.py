@@ -1771,6 +1771,51 @@ def cmd_devcheck(a):
         note_fail("audit_rules", out_a)
         fails.append("事实表")
         seg1.append("事实表对账 ✗ → python tools/audit_rules.py -v")
+
+    # 资产数对账（可选，2026-12-09 加）：游戏里的英雄资产数必须等于导出条数。
+    # 为什么要它：HeroVM.Load 解析失败时静默 continue，新英雄会「消失」而不报错——
+    #             2026-12-09 就是这样丢掉新英雄的（资产 136、导出 135，表面上一切正常）。
+    # 为什么要开关：它要起 CASC（十几秒）且依赖本机游戏目录；公开仓 CI / 别人机器上没有。
+    #             没配就打印「跳过」，不算失败。
+    game_dir = local_paths.get("game_dir", "WS_GAME_DIR")
+    asset_tool = local_paths.get("asset_tool", "WS_ASSET_TOOL")
+    export_dir = local_paths.get("export", "WS_EXPORT")
+    if not (game_dir and asset_tool):
+        seg1.append("资产对账 跳过（没配 game_dir / asset_tool）")
+    elif not export_dir or not os.path.isfile(os.path.join(export_dir, "heroes.json")):
+        seg1.append("资产对账 跳过（没配导出目录）")
+    else:
+        dotnet = local_paths.get("dotnet", "WS_DOTNET") or "dotnet"
+        rc_x, out_x, _ = _devcheck_run([dotnet, asset_tool, game_dir, "list-asset-types"], 300)
+        if verbose:
+            print("── list-asset-types ──\n%s" % out_x)
+        m_x = re.search(r"^0075\s+(\d+)", out_x, re.M)
+        if not m_x:
+            seg1.append("资产对账 跳过（列不出资产类型）")
+        else:
+            n_asset = int(m_x.group(1))
+            try:
+                with open(os.path.join(export_dir, "heroes.json"), "r", encoding="utf-8") as f:
+                    n_export = len(json.load(f))
+            except Exception:  # noqa: BLE001
+                n_export = -1
+            if n_export < 0:
+                seg1.append("资产对账 跳过（heroes.json 读不了）")
+            elif n_asset == n_export:
+                seg1.append("资产对账 %d=%d" % (n_asset, n_export))
+            else:
+                gap = n_asset - n_export
+                # local_paths.get() 只回传字符串，整数会被吞成空串，这里统一转成字符串比较
+                allowed = local_paths.get("asset_gap_allowed", "WS_ASSET_GAP_ALLOWED")
+                note = local_paths.get("asset_gap_note", "WS_ASSET_GAP_NOTE")
+                if str(allowed).strip() == str(gap):
+                    seg1.append("资产对账 差 %d（已白名单：%s）" % (gap, note or "未写原因"))
+                else:
+                    fails.append("资产对账")
+                    note_fail("list-asset-types", out_x)
+                    seg1.append("资产对账 ✗ 资产 %d vs 导出 %d（差 %d 个被静默丢弃）"
+                                % (n_asset, n_export, gap))
+
     print("[1/5] 数据与事实         %s" % "｜".join(seg1))
 
     # 2) 工具自身（重复定义、三处版本号一致）+ 语句切分器自检
