@@ -152,7 +152,7 @@ workshop-lite/
 ├── data/                        游戏导出生成，禁止手改
 │   ├── signatures.md              225 动作 + 267 值函数的参数签名（含类型与下拉值）
 │   ├── element-types.tsv          505 个元素的类别与返回类型（`check --strict` 的类型诊断用）
-│   ├── settings.tsv               370 条设置项：schema / 键 / 类型 / 可选值
+│   ├── settings.tsv               367 条设置项：schema / 键 / 类型 / 可选值
 │   ├── setting-ranges.tsv         459 个设置键的数值上下界（含英雄技能层）
 │   ├── setting-values.tsv         13 个枚举键的合法取值（多 schema 取并集）
 │   ├── setting-aliases.tsv        导出显示词 → 导入词（禁用→关闭…），含 Enum 上合法的例外
@@ -162,7 +162,7 @@ workshop-lite/
 │   ├── lobby-keys.tsv             大厅 12 键（数据侧无出处，来自实测样本）
 │   ├── mode-schemas.tsv           137 个模式 → 各自的 schema 列表
 │   ├── hero-schemas.tsv           135 个英雄 → 各自的 schema 列表
-│   ├── maps.tsv                   306 行 / 217 个地名 + GUID + 变体标记
+│   ├── maps.tsv                   361 行 + 地名/变体名 + GUID + 变体标记
 │   ├── events.tsv                 14 个事件 + 参数位
 │   ├── strings.md                 615 条内置 `字符串(...)` 词条
 │   ├── defaults.tsv               每个参数省略时的默认值
@@ -396,7 +396,7 @@ DataTool "<游戏目录>" list-workshop --language zhCN --rcn --json --out=works
 
 - `--language zhCN` 简体中文；`--rcn` 国服客户端
 - 导出含 `Actions` / `Values` / `Dropdowns` / `TextOptions` / `Extensions` 五类
-- 数据基线：**国服 2.26.0.0.155905**
+- 数据基线：**国服 2.26.0.1.156318**
 - 设置项结构另由 `list-game-ruleset-schemas`、`list-gamemodes`、`list-heroes-rulesets` 导出
 
 中文名词同时参考 [XHanL/overwatch-workshop](https://github.com/XHanL/overwatch-workshop)（MIT），一个工坊 VS Code 扩展。感谢 [@XHanL](https://github.com/XHanL)。两者不一致时以游戏数据为准。

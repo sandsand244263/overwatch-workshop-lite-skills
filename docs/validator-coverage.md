@@ -137,7 +137,7 @@
 
 生成方式：`python tools/gen_name_tables.py`（从 `hero-setting-names.tsv` / `ability-stats.tsv` /
 `mode-pages.tsv` / `settings-pages.tsv` / `schema-keys.tsv` / `lobby-*` / `hero-*-keys` 汇总）。
-**宁可多留不许少留**——名字表漏一个就是真文件上的误报（54 英雄 / 196 技能 / 757 键在 4 个真实模式上零误报）。
+**宁可多留不许少留**——名字表漏一个就是真文件上的误报（55 英雄 / 200 技能 / 770 键在 4 个真实模式上零误报）。
 
 故意不查：`调用子程序(S_Menu_Open)` 这类子程序名、玩家变量与全局变量名——
 它们不是上面六类，存在性由变量块 / 子程序块检查负责。

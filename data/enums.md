@@ -1,7 +1,7 @@
 <!-- 自动生成，禁止手改 -->
 # 枚举全集
 
-## 英雄（54）
+## 英雄（55）
 
 ```text
 D.Mon
@@ -10,6 +10,7 @@ D.Va
 半藏
 卡西迪
 卢西奥
+哈德逊
 回声
 埃姆雷
 堡垒
@@ -60,9 +61,10 @@ D.Va
 黑百合
 ```
 
-## 地图（基版 212 / 节日变体 11）
+## 地图（基版 218 / 节日变体 11）
 
 ```text
+2-2-2迷你赛季
 2026暴雪嘉年华纪念典藏礼包
 4v4进化作战
 66号公路
@@ -99,6 +101,7 @@ Menu/Summer Games Beach
 Menu/Vendetta 3D
 Menu/Winter Wonderland (Blizzard World Art)
 Menu/Wuyang Art
+Street Fighter 6
 Underworld
 VPP Green Room
 YOASOBI
@@ -111,6 +114,7 @@ YOASOBI
 “狂鼠”的补给狩猎
 一走了之
 专属奖励
+世界冠军
 中城
 为你推荐
 争霸之战战令
@@ -235,6 +239,8 @@ YOASOBI
 网页浏览器测试大厅
 自己的路
 艾兴瓦尔德
+节日商城
+节日快乐
 花冈
 花村
 苏拉瓦萨
@@ -266,6 +272,7 @@ YOASOBI
 阿德勒斯布鲁恩
 阿特利斯
 阿育陀耶
+雪国谜境
 震后余波
 霓虹枢纽
 香巴里寺院

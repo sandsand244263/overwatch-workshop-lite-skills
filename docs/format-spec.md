@@ -469,7 +469,7 @@ python python tools/ws.py check 你的文件.ow
 
 **验证强度**：`golden.ow` 9 条 + `golden2.ow` 252 条真实英雄键，共 **261/261 零漏**，跨英雄交叉命中（安燃 `战斗时终极技能充能速度 朱羽焚`、路霸 `链钩冷却时间`、D.Mon `助推器充能速度`）。
 
-**数据表**：`data/hero-setting-names.tsv`（54 英雄 / 1752 行），`ws.py settings --hero <英雄>` 直接用它生成。
+**数据表**：`data/hero-setting-names.tsv`（55 英雄 / 1786 行），`ws.py settings --hero <英雄>` 直接用它生成。
 
 **两个反直觉的点**
 - `IsHiddenAbility` 为真的技能**不能排除**：D.Va 的 `微型飞弹冷却时间`、破坏球的 `感应护盾冷却时间` 都标了 hidden 但真实存在
