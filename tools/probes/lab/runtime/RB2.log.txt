@@ -1,0 +1,79 @@
+[00:00:11] [base] probe=RB2
+[00:00:11] [start1] n=1 t=0
+[00:00:11] [start2] n=1 t=0
+[00:00:11] [start3] n=1 t=0
+[00:00:11] [start4] n=1 t=0
+[00:00:11] [start5] n=1 t=0
+[00:00:11] [start6] n=1 t=0
+[00:00:11] [start7] n=1 t=0
+[00:00:11] [start8] n=1 t=0
+[00:00:11] [start9] n=1 t=0
+[00:00:11] [order] n=1 before=0 after=1
+[00:00:12] [off] t=1.01
+[00:00:13] [on] t=2.02
+[00:00:13] [start2] n=2 t=2.02
+[00:00:13] [start3] n=2 t=2.02
+[00:00:13] [order] n=2 before=1 after=2
+[00:00:15] [finish1] n=1 t=4
+[00:00:15] [finish4] n=1 t=4
+[00:00:15] [finish6] n=1 t=4
+[00:00:15] [finish7] n=1 t=4
+[00:00:15] [finish8] n=1 t=4
+[00:00:15] [finish9] n=1 t=4
+[00:00:15] [order] n=3 before=2 after=3
+[00:00:16] [mid] t=5.04
+[00:00:17] [finish2] n=1 t=6.02
+[00:00:17] [finish3] n=1 t=6.03
+[00:00:19] [end w1in] w1in=1
+[00:00:19] [end w1out] w1out=1
+[00:00:19] [end w1mid] w1mid=1
+[00:00:20] [end w2in] w2in=2
+[00:00:20] [end w2out] w2out=1
+[00:00:20] [end w2mid] w2mid=0
+[00:00:20] [end w3in] w3in=2
+[00:00:20] [end w3out] w3out=1
+[00:00:20] [end w3mid] w3mid=0
+[00:00:20] [end w4in] w4in=1
+[00:00:20] [end w4out] w4out=1
+[00:00:20] [end w4mid] w4mid=1
+[00:00:20] [end w5in] w5in=1
+[00:00:20] [end w5out] w5out=0
+[00:00:20] [end w5mid] w5mid=0
+[00:00:20] [end w6in] w6in=1
+[00:00:20] [end w6out] w6out=1
+[00:00:20] [end w6mid] w6mid=1
+[00:00:21] [end w7in] w7in=1
+[00:00:21] [end w7out] w7out=1
+[00:00:21] [end w7mid] w7mid=1
+[00:00:21] [end w8in] w8in=1
+[00:00:21] [end w8out] w8out=1
+[00:00:21] [end w8mid] w8mid=1
+[00:00:21] [end w9in] w9in=1
+[00:00:21] [end w9out] w9out=1
+[00:00:21] [end w9mid] w9mid=1
+[00:00:21] [end o1] o1=3
+[00:00:21] [end o2] o2=3
+[00:00:21] [end o3] o3=3
+[00:00:21] [end o4] o4=3
+[00:00:21] [end o5] o5=6
+[00:00:22] [end m1n] m1n=4
+[00:00:22] [end m1i] m1i=2
+[00:00:22] [end m1j] m1j=3
+[00:00:22] [raw m1] index2=3 last=4
+[00:00:22] [end m2n] m2n=4
+[00:00:22] [end m2i] m2i=2
+[00:00:22] [end m2j] m2j=3
+[00:00:22] [raw m2] index2=3 last=4
+[00:00:22] [end msrc] msrc=2
+[00:00:23] [end mempty] mempty=2
+[00:00:23] [end v1n] v1n=4
+[00:00:23] [end v1i] v1i=2
+[00:00:23] [end v1j] v1j=3
+[00:00:23] [raw v1] index2=3 last=4
+[00:00:23] [end v2n] v2n=4
+[00:00:23] [end v2i] v2i=2
+[00:00:23] [end v2j] v2j=3
+[00:00:23] [raw v2] index2=3 last=4
+[00:00:23] [end vsrc] vsrc=2
+[00:00:24] [end vempty] vempty=2
+[00:00:24] [end] probe=RB2

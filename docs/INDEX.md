@@ -20,6 +20,7 @@
 | [patterns.md](./patterns.md) | 常用模式骨架（计分/回合/商店…） | 要照着写一个模式 |
 | [basics.md](./basics.md) | 工坊基础概念 | 刚开始学 |
 | [maintenance.md](./maintenance.md) | 维护清单、公开回归和发版验证 | 发布更新 |
+| [runtime.md](./runtime.md) | 数组追加边界、等待重入与跨规则读写分析 | 末项被改、重复结算、晚一步触发 |
 | [perf.md](./perf.md) | 定位高频循环、逐帧射线和负载读数问题 | 炸房、负载高、掉帧 |
 | [cost-patterns.md](./cost-patterns.md) | 元素数怎么省 | 接近 32768 上限 |
 | [limits.md](./limits.md) | 硬限制（元素、规则大小、皮肤、机器人） | 担心超限 |
@@ -36,6 +37,7 @@
 | [probe-spec.md](./probe-spec.md) | 探针模板与判读规范（一条命令出差异表） | 要写探针 / 判读数 |
 | [samples.md](./samples.md) | 可运行样例清单 | 想找现成例子 |
 | [ui-notes.md](./ui-notes.md) | 编辑器 UI 观察 | 对照界面 |
+| [ow1-workshop.md](./ow1-workshop.md) | OW1 社区实现与正式服的差异、源码位置和实验方法 | 查 ORPHEUS / 设计运行时对照测试 |
 | [ecosystem.md](./ecosystem.md) | 社区工具与资源 + **混淆选项与 VS Code 插件的逐项对照** | 找外部资料 / 要出混淆版 |
 | [../README.md](../README.md) | 命令清单与混淆选项表（`--obf` 每个选项做什么） | 想知道 `publish` 怎么用 |
 | [sources.md](./sources.md) | 数据来源与权威性排序 | 怀疑数据过期 |

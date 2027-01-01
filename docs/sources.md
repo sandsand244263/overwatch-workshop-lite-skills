@@ -1,6 +1,6 @@
 # 权威资料与更新流程
 
-工坊这块没有单一权威文档：**格式看游戏，名词看数据，规则看社区工具**。三者分工不同，别拿一个当全部。
+**格式看游戏导出，名词看客户端数据，运行行为看目标版本实测。** 社区工具帮助定位差异和设计实验。
 
 ## 一、来源分级
 
@@ -8,13 +8,15 @@
 |---|---|---|---|
 | 1 | **游戏本体：复制脚本** | 文本格式的唯一权威（块结构、缩进、段标签、控制流写法） | 工坊里打开任意模式 → 复制脚本 → 存成 `golden.ow`。格式有疑问先看它，不要看文档 |
 | 1 | **游戏报错信息** | 中文关键字、块要求的权威（如「`变量 {` 之后应有 `全局`」） | 导入失败时把报错原文记下来，直接就是规范 |
+| 1 | **目标版本实测** | 指定版本和场景下可复现的运行行为 | 记录游戏版本、输入和完整日志，见[探针规范](./probe-spec.md) |
 | 2 | **官方补丁说明** ow.blizzard.cn/news/patch-notes/ | 新英雄、新地图、模式改动、工坊相关调整 | 版本更新后先看，确认有没有动工坊 |
 | 2 | **OWLib / DataTool 导出** | 元素名、参数签名、枚举、内置字符串 | 本机 `DataTool.exe` 三个 list 命令，见 `workshop-data-update` 技能 |
+| 2 | **设置项结构** | DataTool 导出的设置项归属、键与候选值，实际可导入性以游戏验证为准 | 见 [设置界面与层级](./settings-map.md)，用 `python tools/ws.py settings --mode 死斗` 生成模板 |
+| 3 | [ORPHEUS 工坊引擎](./ow1-workshop.md) | 指定提交下社区实现的运行结果和已知缺口 | 用最小脚本在目标游戏版本复测，保留两个来源各自的结果 |
 | 3 | **workshop.codes**（linter 源码） | 真实导入错误规则：尾逗号、条件必须比较、事件参数、变量大小写、地图 id 0、英雄设置开关 | `app/javascript/src/lib/OWLanguageLinter.ts` |
 | 3 | **overpy**（反编译器 + 真实 .ow 样例） | 结构规则：事件 1 行或 3 行、变量两块、语句分号 | `src/decompiler/workshopToAst.ts`、`src/tests/decompiler/*.txt` |
 | 3 | **OSTW**（TextMate 语法） | 四块结构（settings / variables / subroutines / rule） | `tmlanguage-generator/src/ow/ow-grammar.ts` |
 | 3 | **xhanl/overwatch-workshop** | 中文元素名对照 + 中文语法高亮规则（`syntaxes/ow.tmLanguage.json`）+ 官方测试 `.ow` 文件 | 元素改名、语法高亮、缩进写法 |
-| — | **设置项（settings）没有任何工具覆盖** | 键和合法值没有数据源：DataTool 不导、workshop.codes 不查、VS Code 插件里也没有 | 只能整块照抄 `golden2.ow`，绝不手写 |
 
 优先级：**1 > 2 > 3**。冲突时以游戏实际行为为准，其余都只是旁证。
 

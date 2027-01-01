@@ -7,8 +7,11 @@ import sys
 import tempfile
 import unittest
 
+import core
 import intake
+import logread
 import perf
+import ws
 
 
 RAY = "射线命中位置(A, B, C, D, 真)"
@@ -23,6 +26,78 @@ def rule(actions="", condition="", event="持续 - 全局", title="测试"):
 
 def codes(text, all_items=False):
     return [h["code"] for h in perf.analyze(text, all_items)["findings"]]
+
+
+class FlowTest(unittest.TestCase):
+    def warnings(self, text):
+        problems = []
+        core.check_loop_missing_end(text, problems)
+        return problems
+
+    def test_nested_pairing(self):
+        for kind in ("While", "For 全局变量", "For 玩家变量"):
+            text = rule('\n"标签"\n  ' + kind + ' (A); If(B); Else If(C); Else; End;')
+            problem, = self.warnings(text)
+            self.assertEqual((problem[0], problem[1], problem[3]), (3, "warning", 3))
+            self.assertIn(kind, problem[2])
+        self.assertEqual(self.warnings(rule('If(A); While(B); If(C); End; End;')), [])
+
+    def test_isolation_and_disabled(self):
+        other = '禁用 ' + rule('While(真);') + rule('禁用 While(真); If(真);')
+        self.assertFalse(self.warnings(other))
+        text = rule('While(真); 禁用 End; /* End; */ 自定义字符串("End;");') + rule('End;')
+        self.assertEqual(len(self.warnings(text)), 1)
+        self.assertEqual(codes(text), [])
+        self.assertEqual(codes(rule('While(真); If(A); End; End;')), ["spin"])
+
+    def test_all_loop_openings(self):
+        text = rule('\nWhile(\n 真);\nIf(A); End;\nFor 全局变量(i,0,1,1);')
+        self.assertEqual([p[0] for p in self.warnings(text)], [2, 5])
+
+    def test_append_coverage(self):
+        def runtime(body):
+            return any("添加至数组" in g["hits"] for g in ws._coverage("", rule(body))["gaps"])
+        for action in ("修改全局变量(A, 添加至数组, 3)", "修改玩家变量(P, A, 添加至数组, 3)",
+                       "在索引处修改全局变量(A, 0, 添加至数组, 3)",
+                       "在索引处修改玩家变量(P, A, 0, 添加至数组, 3)", "全局.A=添加至数组(A,3)"):
+            self.assertTrue(runtime(action + ";"))
+        self.assertFalse(runtime('修改全局变量(A, 加, 3); /* 添加至数组(A,3) */'))
+
+    def test_runtime_fixture(self):
+        path = Path(__file__).parent / "probes/lab/runtime/RuntimeBatch.ow"
+        src = path.read_text(encoding="utf8")
+        rows, errors = logread.parse_expect_file(str(path.with_suffix(".expect.tsv")))
+        self.assertFalse(errors)
+        keys = [row["key"] for row in rows]
+        self.assertEqual(len(set(keys)), 48)
+        log = path.with_name("RB2.log.txt").read_text(encoding="utf8")
+        entries = logread.probe_window(logread.parse(log), src)
+        for row in rows:
+            hits = logread.series(entries, row["key"])
+            self.assertEqual(len(hits), 1, row["key"])
+            self.assertEqual(row["want"]["kind"], "num")
+            self.assertEqual(logread.judge(row, hits[0][1], 1)[0], "通过", row["key"])
+        self.assertCountEqual(keys, [s.split("]")[0] for s in src.split('"[end ')[1:]])
+        for key in keys:
+            self.assertEqual(src.count(f'"[end {key}] {key}={{0}}"'), 1)
+        self.assertFalse(self.warnings(src))
+        for token in ("While(", "For ", "循环", "继续;", "中断;"):
+            self.assertNotIn(token, src)
+        self.assertFalse(codes(src))
+        for tag in ("base", "end"):
+            self.assertEqual(src.count(f'"[{tag}] probe=RB2"'), 1)
+
+    def test_log_window(self):
+        src = '"[base] probe=Batch1"'
+        def window(*lines):
+            return logread.probe_window(logread.parse("\n".join("[00:00:01] " + s for s in lines)), src)
+        a, b = "[base] probe=Batch1", "[end] probe=Batch1"
+        self.assertEqual(len(window(a, b, a, "n=1", b, "n=2")), 3)
+        for lines in [(a,), (b,), (a, b, a), (a, "[end] probe=Batch2"),
+                      (a, b, "[base] probe=Batch2", b)]:
+            with self.assertRaises(ValueError):
+                window(*lines)
+        self.assertEqual(logread.probe_window([], '"[base] probe up"'), [])
 
 
 class PerfTest(unittest.TestCase):

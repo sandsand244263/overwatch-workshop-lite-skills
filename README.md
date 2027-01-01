@@ -10,6 +10,10 @@
 
 ---
 
+## 排查数组、等待和执行顺序
+
+用 `python tools/ws.py runtime --all 模式.ow` 检查数组边界、等待前可能重复执行的动作和跨规则读写顺序。详见[运行时分析](./docs/runtime.md)。
+
 ## 排查工坊负载
 
 用 `python tools/ws.py perf 模式.ow` 查找高频循环、逐帧射线和可以复用的数组计算。详见[实机对照与优化建议](./docs/perf.md)。维护者可查看[发布流程](./docs/maintenance.md)。
@@ -410,12 +414,17 @@ DataTool "<游戏目录>" list-workshop --language zhCN --rcn --json --out=works
 
 ### 相关项目
 
-| 项目 | 状态 | 说明 |
+| 项目 | 用途 | 适合查什么 |
 |---|---|---|
-| [overtools/OWLib](https://github.com/overtools/OWLib) | 维护中（MIT） | 上游导出工具，直接读游戏文件 |
-| [XHanL/overwatch-workshop](https://github.com/XHanL/overwatch-workshop) | 维护中（MIT） | 中文名词来源 |
-| [SkyinHand/owatch](https://github.com/SkyinHand/owatch) | 2021 后停止 | 第一代中文工坊插件 |
-| [qaz075115961/owl-CN](https://github.com/qaz075115961/owl-CN) | 2024 后停止 | owatch 的延续 |
+| [ORPHEUS](https://github.com/leafall903/ORPHEUS) | 社区用 Rust 实现的 OW1 服务端 | [工坊引擎与已知差异](https://github.com/leafall903/ORPHEUS/blob/d6c4bfa8a1968fb69c49b8f2d306622b42c2a2f9/docs/WORKSHOP.md)，可对照规则调度、等待和显示逻辑 |
+| [OpenWatch](https://ayakamods.com/mods/openwatch-%E2%80%94-overwatch-1-server-launcher.6694/) 与 [EURYDICE](https://github.com/leafall903/EURYDICE) | 社区多人服务端与相关移植项目 | [项目关系与工坊源码对照](docs/ow1-workshop.md)，有共同来源的实现不能算两份独立验证 |
+| [OWLib / DataTool](https://github.com/overtools/OWLib) | 游戏数据导出 | 客户端里的元素、枚举和设置项结构 |
+| [XHanL/overwatch-workshop](https://github.com/XHanL/overwatch-workshop) | 中文 VS Code 扩展 | 名词对照、补全与语法高亮 |
+| [OverPy](https://github.com/Zezombye/overpy) | 工坊编译与反编译 | 对照高级语言和工坊表达式的转换 |
+| [Overwatch Script To Workshop（OSTW）](https://github.com/ItsDeltin/Overwatch-Script-To-Workshop) | 脚本编译器 | 对照控制流和变量如何生成工坊代码 |
+| [SkyinHand/owatch](https://github.com/SkyinHand/owatch) 与 [owl-CN](https://github.com/qaz075115961/owl-CN) | 早期中文工坊插件 | 追溯历史写法 |
+
+使用 Lite 无需安装这些项目。ORPHEUS 公开的是社区实现，暴雪正式服的工坊源码没有随该项目发布。想知道两边的数组追加为何会得到相同长度、不同内容，见 [OW1 工坊对照与复测方法](docs/ow1-workshop.md)。排查负载请按 [性能分析指南](docs/perf.md) 在目标版本采样。
 
 ### 元素成本
 

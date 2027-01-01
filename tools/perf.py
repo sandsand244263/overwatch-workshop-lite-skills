@@ -2,35 +2,13 @@
 import json
 import os
 import re
-from bisect import bisect_right
 from collections import Counter
-from dataclasses import dataclass, field
 
 import core
 import perf_arrays
+from workshop_flow import BACK, OPEN, blocks, parse_rules
 
 
-@dataclass
-class Statement:
-    line: int
-    text: str
-    raw: str = ""
-    column: int = 1
-
-
-@dataclass
-class Rule:
-    line: int
-    name: str
-    event: str = ""
-    conditions: list = field(default_factory=list)
-    actions: list = field(default_factory=list)
-
-
-RULE = re.compile(r'(禁用\s*)?规则\s*\(\s*("[^"]*")\s*\)\s*$')
-LABEL = re.compile(r'^\s*(?:"\s*"\s*)*')
-OPEN = re.compile(r'^(If|While|For\s+(?:全局变量|玩家变量))\s*\(')
-BACK = re.compile(r'^(?:循环$|根据条件循环\s*\(|如条件为[“”](?:真|假)[“”]则循环$)')
 RAY = re.compile(r'射线命中(?:玩家|位置|法线)\s*\(')
 DISPLAY = re.compile(r'^创建(?:进度条)?(?:HUD文本|地图文本|图标|效果|光束效果|弹道效果)\s*\(')
 ARRAY = perf_arrays.CALL
@@ -40,48 +18,6 @@ SCALE = re.compile(r'服务器负载(?:平均值|峰值)?\s*(?:\*\s*\(?\s*100(?:
 WAIT = re.compile(r'^等待\s*\(\s*(\d+(?:\.\d+)?|\.\d+)\s*,')
 EXIT = re.compile(r'^(?:中断|中止|根据条件中止|如条件为.*?则中止|跳过|根据条件跳过|调用子程序|继续)')
 FAST_SECONDS = 0.05  # 排查门槛，不是游戏的负载上限
-
-
-def _rules(text):
-    """借用 Lite 的等长遮罩，按大括号和分号定位，兼容折行和同一行多条动作。"""
-    masked = core.mask_text(text)
-    breaks = [i for i, c in enumerate(text) if c == "\n"]
-    rules, frames = [], []
-    start = 0
-    rule = None
-    for token in re.finditer(r'[{};]', masked):
-        segment = masked[start:token.start()]
-        offset = start
-        start = token.end()
-        if token[0] == '{':
-            match = RULE.search(segment) if not frames else None
-            if match:
-                frames.append("规则")
-                if not match[1]:
-                    a, b = match.span(2)
-                    title = " ".join(text[offset+a+1:offset+b-1].split())
-                    rule = Rule(bisect_right(breaks, offset + match.start()) + 1, title)
-                    rules.append(rule)
-            else:
-                frames.append(segment.strip())
-        elif token[0] == '}':
-            if frames:
-                frames.pop()
-            if not frames:
-                rule = None
-        elif rule and len(frames) == 2:
-            skip = LABEL.match(segment).end()
-            code = segment[skip:].strip()
-            if not code or re.match(r"禁用\s+", code):
-                continue
-            if frames[-1] == "事件" and not rule.event:
-                rule.event = code
-            elif frames[-1] in ("条件", "动作"):
-                target = rule.conditions if frames[-1] == "条件" else rule.actions
-                pos = offset + skip
-                target.append(Statement(bisect_right(breaks, pos) + 1, code,
-                                        text[pos:pos + len(code)], pos - text.rfind("\n", 0, pos)))
-    return rules
 
 
 # 只对明确的常量分支剪枝。0.000 == 假 是历史模板占位写法（docs/pitfalls.md #28）。
@@ -162,29 +98,11 @@ def _dynamic(code, predicate):
                                     for i, word in params.items())
 
 
-def _structure(actions):
-    """配对 End。分支内的等待不代表每轮都会等，保留上下文供人工复查。"""
-    stack, spans, conditional = [], [], []
-    for i, stmt in enumerate(actions):
-        s = stmt.text
-        conditional.append(any(kind == "If" for kind, _ in stack))
-        match = OPEN.match(s)
-        if match:
-            stack.append((match[1], i))
-        elif s == "End" and stack:
-            kind, first = stack.pop()
-            if kind != "If":
-                spans.append((first, i, kind))
-        elif BACK.match(s):
-            spans.append((0, i, "回到开头"))
-    return spans, conditional
-
-
 def _loops(actions):
-    spans, conditional = _structure(actions)
+    flow = blocks(actions)
     enclosing = {}
     spins = []
-    for first, last, kind in spans:
+    for first, last, kind in flow.spans:
         body = actions[first:last+1]
         if kind == "While" and _false(body[0].text.split("(", 1)[1][:-1].strip()):
             continue
@@ -192,21 +110,21 @@ def _loops(actions):
                  if re.match(r'^等待(?:直到)?\s*\(', actions[i].text)]
         exits = any(EXIT.match(a.text) for a in body)
         unconditional = (kind == "While" and re.fullmatch(r'While\s*\(\s*真\s*\)', body[0].text)
-                         or kind == "回到开头" and body[-1].text == "循环" and not conditional[last])
+                         or kind == "回到开头" and body[-1].text == "循环" and not flow.conditional[last])
         if unconditional and not waits and not exits and not any(
                 BACK.match(a.text) for a in body[:-1]):
             spins.append(body[0] if kind == "While" else body[-1])
         wait = WAIT.match(actions[waits[0]].text) if len(waits) == 1 else None
         seconds = float(wait[1]) if wait else None
         # 不把有限 For、条件等待、多个等待、子程序或条件退出当成确定的高频循环。
-        fast = bool(unconditional and not exits and wait and not conditional[waits[0]]
+        fast = bool(unconditional and not exits and wait and not flow.conditional[waits[0]]
                     and seconds <= FAST_SECONDS and not any(re.match(r"^(While|For|循环|根据条件循环)", a.text)
                                                 for a in body[1:-1]))
         info = {"line": body[0].line, "end_line": body[-1].line,
                 "kind": kind, "wait_seconds": seconds}
         for i in range(first, last+1):
             if i not in enclosing:
-                enclosing[i] = (info, fast and not conditional[i])
+                enclosing[i] = (info, fast and not flow.conditional[i])
     return enclosing, spins
 
 
@@ -237,7 +155,7 @@ def _tamper_template(rule):
 
 
 def analyze(text, include_all=False):
-    rules = _rules(text)
+    rules = parse_rules(text, core.mask_text(text))
     findings = []
     counts = Counter()
     for rule in rules:

@@ -20,6 +20,15 @@ import json
 # 文档路径都相对技能根，且必须在 docs/ 里真实存在（selftest 会对账）
 ROUTES = [
     dict(
+        key="运行时分析",
+        kw=["数组安全", "数组上限", "数组越界", "数组容量", "数组追加", "等待重启", "等待重入",
+            "重新开始等待", "规则顺序", "执行顺序", "跨规则", "重复计分", "runtime"],
+        run=["python tools/ws.py runtime --all 模式.ow"],
+        read=["docs/runtime.md"],
+        query=["ws.py runtime --all --json 模式.ow", "ws.py readlog"],
+        avoid=["先核对条件能否翻转和写入路径，不能把运行时提示当成导入错误"],
+    ),
+    dict(
         key="性能排查",
         kw=["负载", "服务器过载", "性能分析", "性能优化", "优化性能", "掉帧", "卡顿",
             "炸房", "服务器压力", "脚本负担", "重复过滤", "重复排序", "重复映射", "数组缓存", "perf"],

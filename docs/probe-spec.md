@@ -5,6 +5,12 @@
 > （底层是 `tools/logread.py` 的 `--expect-file` 与 `--watch`）。
 > 本文只讲约定；运行时行为本身仍然只写在 [pitfalls-runtime.md](./pitfalls-runtime.md)。
 
+## 运行时批量回归
+
+[RuntimeBatch](../tools/probes/lab/runtime/README.md) 合并九组等待、三轮读写顺序和两种数组追加。使用 `[base] probe=RB2` 与 `[end] probe=RB2` 标识同一局。对于带这类标识的探针，`probe-run` 只读取日志中最后一次开场到匹配的结束标记，错局、未结束或中断返回退出码 2。历史探针沿用原判读方式。
+
+[同目录](../tools/probes/lab/runtime/README.md)的 TimingRB3 和 BoundaryRB4 分别覆盖时序与容量，各自独立匹配 RB3、RB4 标记。运行 `python tools/selfcheck_runtime.py` 复核三份记录共 135 项。
+
 ## 默认全自动（v3.31.0 起，别退回手动流程）
 
 生成出来的探针就是「插上就能跑」的，用户只做两件事：**导入、点开始**。

@@ -43,6 +43,7 @@ import re
 import sys
 
 import console
+import workshop_flow
 
 console.harden()  # 管道/GBK 下 ✓ ✗ 会炸；放在库入口，所有 import core 的脚本自动生效
 
@@ -686,29 +687,15 @@ def check_local_player_in_global(text, problems):
                          % (name, len(hit), acts)))
 
 
-_LOOP_OPEN = re.compile(r"(?m)^[ \t]*(While|For|For 全局变量|For 玩家变量)\s*\(")
-_END_STMT = re.compile(r"(?m)^[ \t]*End\s*;")
-
-
 def check_loop_missing_end(text, problems):
-    """循环少了 `End;` → 导入不报错，但那条循环只执行一次（提示级）。
-
-    2026-10-24 实机（E-61）：`While(真); …` 省掉 End; 照常导入，行为变成「做一次」。
-    只判「循环个数 > End 个数」这个必要条件，不逐层配对：真实语料里
-    `If … Else` 省 End; 的有 22 处（作者就是这么写的，语义确实是「条件成立时做一下」），
-    按 If 一起计数就会误报。宁可漏报不误报。
-    """
-    text = _mask(text)   # 整段先遮：跨行块注释里的内容不算代码
-    for name, body in _iter_rule_blocks(text):
-        joined = "\n".join(ln for _l, ln in body)
-        opens = len(_LOOP_OPEN.findall(joined))
-        ends = len(_END_STMT.findall(joined))
-        if opens <= ends:
-            continue
-        line = next((l for l, ln in body if _LOOP_OPEN.match(ln)), 0)
-        problems.append((line, "warning",
-                         "「%s」里 While/For 共 %d 个，End; 只有 %d 个：至少一处循环少了 End;；"
-                         "省掉不报错，但那条循环只会执行一次" % (name, opens, ends)))
+    """按规则配对 End。只提示循环，单独省略 If 的 End 在真实文件中很常见。"""
+    for rule in workshop_flow.parse_rules(text, _mask(text)):
+        for kind, idx in workshop_flow.blocks(rule.actions).unclosed:
+            stmt = rule.actions[idx]
+            problems.append((stmt.line, "warning",
+                             "「%s」的 %s 循环少了 End;，请检查内层分支的配对。"
+                             "末尾未闭合的 While 可能只执行一次（E-61）" % (rule.name, kind),
+                             stmt.column))
 
 
 def check_setting_range(text, ranges, problems):
@@ -3564,7 +3551,7 @@ def check_balance(text, problems, strict=False, raw_masked=None):
     括号数必须在**合并折行之前**的原文上统计：语料里有 `…)),//【点位1】` 这种
     行内注释，合并之后 `//` 会把同行后面的代码一起吃掉，导致少一个括号（假警报）。
 
-    **为什么不再查 End; 配对**（2026-10-24 撤回，E-61）：
+    **为什么不把 End; 配对当导入错误**（2026-10-24 撤回，E-61）：
       1. 动作块**末尾**的 `End;` 可以合法省略，用结尾的 `}` 代替 —— 9 份真实语料里
          5 份这么写（《暴打大锤3》《猪猪钩钩乐·原版》等，都是能正常玩的模式）。
       2. 旧实现按「行内出现 `While(` / `If(` 的次数」跟 `End;` 数量对账，
@@ -3572,7 +3559,7 @@ def check_balance(text, problems, strict=False, raw_masked=None):
          在真实语料上 5/9 误报，超 D-006 门槛。
       3. 真正该记的是行为不是语法：末尾省 `End;` 后，`While` 实测**只执行一次**
          （探针 `probes/lab/endcheck/`，读数 `[e1] A=1` 仅一行）。
-         这条写进 `docs/pitfalls-runtime.md`，不再由校验器判。
+         这条写进 `docs/pitfalls-runtime.md`，由 check_loop_missing_end 单独提示。
     """
     masked = raw_masked if raw_masked is not None else _mask(text)
     opens, closes = masked.count("("), masked.count(")")
@@ -5321,6 +5308,17 @@ def check_subroutine_index_dup(text, problems):
 
 
 
+def iter_append_ops(text):
+    """修改变量的操作槽，与值函数的调用形式分开识别。"""
+    if "添加至数组" not in text:
+        return
+    for el, _vi, oi, _scope in VAR_MODIFY_OPS:
+        for pos, n, args in _iter_calls(text, el):
+            if n <= oi + 1 or args[oi].strip() != "添加至数组":
+                continue
+            yield pos, el, args[oi + 1].strip()
+
+
 def check_append_subarray(text, problems):
     """`修改X变量(列表, 添加至数组, 空数组)` 什么都不会加进去——数量不变，接着按「数量-1」写就覆盖别人的条目。
 
@@ -5336,11 +5334,8 @@ def check_append_subarray(text, problems):
                              "%s 追加的是 空数组：什么都不会加进去（数量不变），"
                              "紧接着按「数量-1」写入会覆盖别人已有的那条（issue #13）" % where))
 
-    for el, _vi, oi, _scope in VAR_MODIFY_OPS:
-        for pos, n, args in _iter_calls(text, el):
-            if n <= oi + 1 or args[oi].strip() != "添加至数组":
-                continue
-            _check(pos, args[oi + 1].strip(), "「%s(…, 添加至数组, …)」" % el)
+    for pos, el, value in iter_append_ops(text):
+        _check(pos, value, "「%s(…, 添加至数组, …)」" % el)
     for pos, n, args in _iter_calls(text, "添加至数组"):
         if n < 2:
             continue

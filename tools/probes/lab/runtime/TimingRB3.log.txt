@@ -1,0 +1,19 @@
+[00:00:11] [base] probe=RB3
+[00:00:12] [timing0] pre0=11.55 write0=11.53 post0=11.53
+[00:00:12] [delta0] early0=16.00 late0=0
+[00:00:12] [timing1] pre1=11.57 write1=11.55 post1=11.55
+[00:00:12] [delta1] early1=16.00 late1=0
+[00:00:12] [timing2] pre2=11.58 write2=11.57 post2=11.57
+[00:00:12] [delta2] early2=16.00 late2=0
+[00:00:13] [timing3] pre3=11.61 write3=11.60 post3=11.60
+[00:00:13] [delta3] early3=16.00 late3=0
+[00:00:13] [timing4] pre4=11.68 write4=11.66 post4=11.66
+[00:00:13] [delta4] early4=16.00 late4=0
+[00:00:13] [size] length16=16 last16=8
+[00:00:13] [size] length32=32 last32=8
+[00:00:13] [size] length64=64 last64=8
+[00:00:14] [size] length128=128 last128=8
+[00:00:14] [size] length256=256 last256=8
+[00:00:14] [size] length512=512 last512=8
+[00:00:14] [size] length1024=512 last1024=8
+[00:00:15] [end] probe=RB3

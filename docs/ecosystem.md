@@ -7,6 +7,7 @@
 | 工具 | 管什么 | 什么时候用 | 注意 |
 |---|---|---|---|
 | **本 skill（WorkshopLite）** | 写：语法、参数、枚举、设置项、格式校验 | 从想法到生成可导入代码 | 生成后必须跑 `tools/ws.py check` |
+| [ORPHEUS](https://github.com/leafall903/ORPHEUS) | OW1 社区服务端与 Rust 工坊引擎 | 研究等待、规则顺序、显示与效果 | [对照与复测](./ow1-workshop.md)，负载读数不能用于标定正式服 |
 | **VS Code 插件**（xhanl/overwatch-workshop） | 补全、跳转、格式化、导入导出、**混淆** | 手工改代码、要 IDE 体验、发布前做混淆 | 见下面第二节 |
 | **workshop.codes** | 在线编辑器、linter、代码分享、社区模式 | 想参考别人的实现、想让别人在线看/复制 | **只解析英文语法**，不能校验中文 `.ow` |
 | **overpy** | 高级语言 ↔ 工坊代码（编译/反编译） | 想读懂一大坨被人混淆过的代码、想用 Python 风格写 | 反编译出来是 .opy，不是 `.ow` |

@@ -198,7 +198,10 @@ def _coverage(path, text):
             if _has_multiline_string(text):
                 hits = ["跨行字符串"]
         elif trig == "runtime-element":
-            hits = sorted(set(re.findall(r"(添加至数组|等待直到)\s*\(", masked)))
+            runtime = set(re.findall(r"(添加至数组|等待直到)\s*\(", masked))
+            if next(core.iter_append_ops(masked), None) is not None:
+                runtime.add("添加至数组")
+            hits = sorted(runtime)
         elif trig == "element-estimate>20000":
             if est is None:
                 try:
@@ -1222,6 +1225,11 @@ def cmd_probe_run(args):
         print("文件是空的或格式不认识：%s（可能还没写完，等几秒再看）" % path)
         return 2
 
+    try:
+        entries = logread.probe_window(entries, text)
+    except ValueError as exc:
+        print("[未判读] %s" % exc)
+        return 2
     tags = {e["tag"] for e in entries}
     span = entries[-1]["sec"] - entries[0]["sec"]
     _abs, _human = logread.describe_age(path)
@@ -1837,6 +1845,9 @@ def cmd_devcheck(a):
     rc_p, out_p, _ = _devcheck_run([py, os.path.join(tools, "selfcheck_perf.py")], 120)
     if verbose:
         print("── selfcheck_perf ──\n%s" % out_p)
+    rc_rt, out_rt, _ = _devcheck_run([py, os.path.join(tools, "selfcheck_runtime.py")], 120)
+    if verbose:
+        print("── selfcheck_runtime ──\n%s" % out_rt)
     m_s = re.search(r"结论：(全绿|红)", out_s)
     stmt_txt = m_s.group(1) if m_s else "输出未读到"
     if rc != 0:
@@ -1851,6 +1862,10 @@ def cmd_devcheck(a):
         note_fail("selfcheck_perf", out_p)
         fails.append("性能分析")
         print("[2/5] 自检              ✗ 性能分析回归失败 → python tools/selfcheck_perf.py")
+    elif rc_rt != 0:
+        note_fail("selfcheck_runtime", out_rt)
+        fails.append("运行时分析")
+        print("[2/5] 自检              ✗ 运行时分析回归失败 → python tools/selfcheck_runtime.py")
     else:
         # 维护层自洽：清单(pipeline.tsv) ↔ 技能 SOP ↔ 仓库文件 三边一致，防止新增工具没人记得用
         rc_a, out_a, _ = _devcheck_run([py, os.path.join(tools, "maintenance_audit.py"), "--quiet"] + scope, 120)
@@ -2154,6 +2169,12 @@ def main():
     p = sub.add_parser("map-code", help="查地图的工坊编号（写进 .ow 用）")
     p.add_argument("name", nargs="?", default=None, help="地图名，支持部分匹配；不给则列全部")
     p.set_defaults(func=cmd_map_code)
+
+    p = sub.add_parser("runtime", help="检查数组边界、等待重入和跨规则读写顺序")
+    p.add_argument("--all", action="store_true", help="同时列出需要结合触发路径复核的提示")
+    p.add_argument("--json", action="store_true", help="输出结构化结果")
+    p.add_argument("files", nargs="+", help="一个或多个中文工坊文件")
+    p.set_defaults(func=lambda a: __import__("runtime_analysis").run(a))
 
     p = sub.add_parser("perf", help="排查工坊负载、显示开销和重复数组运算，定位可复用的表达式")
     p.add_argument("--all", action="store_true", help="也列出受触发频率和数据规模影响的复核项")

@@ -70,6 +70,23 @@ def parse(text):
     return out
 
 
+def probe_window(entries, source):
+    """带 probe=标识的探针只看最后一局，拒绝错局、拼局和截断日志。兼容旧探针。"""
+    marker = re.search(r'"\[base\] probe=([A-Za-z0-9_-]+)"', source)
+    if not marker:
+        return entries
+    expected = "probe=" + marker[1]
+    start = next((i for i in reversed(range(len(entries))) if entries[i]["tag"] == "base"), None)
+    if start is None or entries[start]["rest"] != expected:
+        raise ValueError("缺少匹配的开场标记 " + expected + "，请检查探针版本和日志。")
+    for i in range(start + 1, len(entries)):
+        if entries[i]["tag"] == "end":
+            if entries[i]["rest"] != expected:
+                break
+            return entries[start:i + 1]
+    raise ValueError("缺少匹配的收尾标记 " + expected + "，本局尚未完成或已中断。")
+
+
 def last_values(entries):
     """抓所有 `键=值`（也认 `键:值`），同名键取最后一次出现 -> {键: (值, 秒数)}"""
     got = {}
