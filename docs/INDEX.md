@@ -20,7 +20,7 @@
 | [patterns.md](./patterns.md) | 常用模式骨架（计分/回合/商店…） | 要照着写一个模式 |
 | [basics.md](./basics.md) | 工坊基础概念 | 刚开始学 |
 | [maintenance.md](./maintenance.md) | 维护清单、公开回归和发版验证 | 发布更新 |
-| [runtime.md](./runtime.md) | 数组追加边界、等待重入与跨规则读写分析 | 末项被改、重复结算、晚一步触发 |
+| [runtime.md](./runtime.md) | 动态下标、子程序读写、共享变量与等待重入 | 末项被改、重复结算、晚一步触发 |
 | [perf.md](./perf.md) | 定位高频循环、逐帧射线和负载读数问题 | 炸房、负载高、掉帧 |
 | [cost-patterns.md](./cost-patterns.md) | 元素数怎么省 | 接近 32768 上限 |
 | [limits.md](./limits.md) | 硬限制（元素、规则大小、皮肤、机器人） | 担心超限 |

@@ -3,65 +3,14 @@ import json
 import os
 import re
 from collections import defaultdict
-from dataclasses import dataclass
 
 import core
 import perf
 from workshop_flow import parse_rules
+from runtime_vars import BARRIER, BRANCH, MAX_ITEMS, REF, call, integer, slot, var, write
+from runtime_paths import CallGraph, PathState
 
-REF = re.compile(r'(?<![\w.])(全局|事件玩家)\s*\.\s*([a-zA-Z_]\w*)')
-ASSIGN = re.compile(r'(全局|事件玩家)\s*\.\s*(\w+)\s*(?:\[(.*)\]\s*)?([+*/%^-]?=)(?!=)\s*(.*)', re.S)
-METHOD = re.compile(r'(在索引处)?(设置|修改)(全局|玩家)变量')
-BRANCH = re.compile(r'^(?:If\s*\(|Else|While\s*\(|For\b|End$)')
-BARRIER = re.compile(r'^(?:调用子程序|开始规则|循环|如条件为|根据条件|跳过|继续|中断|中止|持续追踪|追踪|停止追踪)')
 EFFECT = re.compile(r'^(?:创建|生成机器人|修改(?:队伍|玩家)分数|伤害\(|治疗\(|开始持续(?:伤害|治疗))')
-NUMBER = re.compile(r'-?\d{1,8}(?:\.0+)?')
-MAX_ITEMS = 1000
-
-
-@dataclass(frozen=True)
-class Write:
-    dest: str
-    op: str
-    rhs: str
-    index: str = ""
-
-
-def call(code):
-    name, sep, tail = code.partition("(")
-    if sep and tail.endswith(")"):
-        return name.strip(), core.split_args(tail[:-1])
-    return "", []
-
-
-def write(code):
-    m = ASSIGN.fullmatch(code)
-    if m:
-        scope, key, index, op, rhs = m.groups()
-        return Write(scope + "." + key, op, rhs.strip(), (index or "").strip())
-    name, args = call(code)
-    m = METHOD.fullmatch(name)
-    if not m:
-        return None
-    indexed, kind, scope = m.groups()
-    if scope == "玩家":
-        if not args or args.pop(0) != "事件玩家":
-            return None
-        scope = "事件玩家"
-    if len(args) != 2 + bool(indexed) + (kind == "修改"):
-        return None
-    key = args.pop(0)
-    index = args.pop(0) if indexed else ""
-    return Write(scope + "." + key, args[0] if kind == "修改" else "=", args[-1], index)
-
-
-def integer(s):
-    return int(float(s)) if NUMBER.fullmatch(s) else None
-
-
-def var(s):
-    m = REF.fullmatch(s)
-    return ".".join(m.groups()) if m else None
 
 
 def size(s, known, depth=0):
@@ -95,16 +44,11 @@ def appended(base, item, known, depth=0):
     return (None if risky else target), n, count, scalar
 
 
-def check_array(stmt, w, known, previous, emit):
+def check_array(stmt, w, known, previous, emit, idx):
     if not w:
         return None
     dest = w.dest
     if w.index:
-        idx = integer(w.index)
-        if idx is not None and idx >= MAX_ITEMS:
-            emit(stmt, "array-index", f"{dest} 的下标 {idx} 超过 999，可能覆盖末项",
-                 "先限制下标为 0–999。实测写下标 1000 和 1023 都改变了末项。", True,
-                 variable=dest, index=idx)
         if previous and previous[0] == dest and re.sub(r"\s+", "", w.index) == f"数量({dest})-1":
             emit(stmt, "array-tail", f"{dest} 追加后直接按数量减一写入",
                  "追加前保存数量，确认数量增加后再写末项。", variable=dest, append_line=previous[1])
@@ -133,12 +77,6 @@ def check_array(stmt, w, known, previous, emit):
     else:
         known[dest] = after
     return (dest, stmt.line) if after is None or not count else None
-
-
-def slot(index):
-    if not index:
-        return None
-    return integer(index) if integer(index) is not None else "?"
 
 
 def reads(code):
@@ -213,6 +151,7 @@ def analyze(text, include_all=False):
             if other:
                 writers["全局." + other[1]].add(-1)
 
+    graph = CallGraph(active)
     findings = []
     for i, rule, actions in active:
         def emit(stmt, code, reason, advice, priority=False, **info):
@@ -220,6 +159,7 @@ def analyze(text, include_all=False):
                                  event=rule.event, line=stmt.line, column=stmt.column,
                                  reason=reason, advice=advice, **info))
 
+        path = PathState(graph, rule, emit)
         ongoing = rule.event in ("持续 - 全局", "持续 - 每名玩家")
         flip = ongoing and any(not constant(c.text) for c in rule.conditions)
         known, effects, branches = {}, [], []
@@ -254,6 +194,7 @@ def analyze(text, include_all=False):
 
         for stmt, w in actions:
             s = stmt.text
+            resolved = path.advance(stmt, w, known)
             mode = wait_mode(s)
             if mode or s.startswith("等待直到"):
                 report_order()
@@ -298,14 +239,14 @@ def analyze(text, include_all=False):
                                          "持续追踪", "追踪", "停止追踪")):
                         wait = None
                 continue
-            previous = check_array(stmt, w, known, previous, emit)
+            previous = check_array(stmt, w, known, previous, emit, resolved)
             target = repeatable(s, w) if flip else None
             if target:
                 if w and w.index:
                     target += "[" + w.index + "]"
                 effects.append(dict(line=stmt.line, column=stmt.column, target=target, delta=delta(w), conditional=bool(branches)))
             if rule.event == "持续 - 全局" and w and w.dest in readers and not noop(w):
-                index = slot(w.index)
+                index = (min(MAX_ITEMS - 1, max(0, resolved)) if resolved is not None else slot(w.index))
                 if index is None:
                     for key in [key for key in pending if key[0] == w.dest]:
                         del pending[key]
@@ -317,6 +258,7 @@ def analyze(text, include_all=False):
     for h in findings:
         counts[h["code"]] += 1
     return dict(rules=len(active), priority=priority, review=len(findings)-priority, counts=dict(counts),
+                subroutines=graph.export() if include_all else {}, calls=graph.sites if include_all else [],
                 findings=findings if include_all else findings[:priority])
 
 
@@ -339,8 +281,14 @@ def run(args):
             print("  运行时分析 · 优先排查 %d 项，按需复核 %d 项" % (report["priority"], report["review"]))
             if report["counts"]:
                 print("  " + "，".join(f"{k} × {v}" for k, v in report["counts"].items()))
+            if report["calls"]:
+                missing = sum(c["definition_line"] is None for c in report["calls"])
+                print("  子程序 %d 个，调用 %d 处，无法唯一解析 %d 处。用 --all --json 查看读写路径。"
+                      % (len(report["subroutines"]), len(report["calls"]), missing))
             for h in report["findings"]:
                 print("  [%s] 第 %d 行「%s」%s" % (h["code"], h["line"], h["rule"], h["reason"]))
+                if "access" in h:
+                    print("    子程序路径 " + " → ".join(h["access"]["path"]))
                 if h.get("readers"):
                     delay = f"等待行 {h['wait_line']}，" if h["wait_line"] else ""
                     print("    " + delay + "读者条件行 " + "、".join(

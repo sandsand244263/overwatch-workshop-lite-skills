@@ -22,7 +22,8 @@ ROUTES = [
     dict(
         key="运行时分析",
         kw=["数组安全", "数组上限", "数组越界", "数组容量", "数组追加", "等待重启", "等待重入",
-            "重新开始等待", "规则顺序", "执行顺序", "跨规则", "重复计分", "runtime"],
+            "重新开始等待", "规则顺序", "执行顺序", "跨规则", "重复计分", "runtime",
+            "动态下标", "搜索失败", "间接写入", "子程序读写", "异步子程序", "开始规则", "共享下标", "多人时序"],
         run=["python tools/ws.py runtime --all 模式.ow"],
         read=["docs/runtime.md"],
         query=["ws.py runtime --all --json 模式.ow", "ws.py readlog"],

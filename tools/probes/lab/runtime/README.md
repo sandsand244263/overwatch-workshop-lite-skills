@@ -1,4 +1,18 @@
-# 工坊运行时回归 RB2 至 RB4
+# 工坊运行时回归 RB2 至 RB6
+
+## 联合探针 RB5b 与 RB6
+
+分别导入 [RuntimeRB5.ow](./RuntimeRB5.ow) 和 [RuntimeRB6.ow](./RuntimeRB6.ow)。RB5b 是拆分顶层逻辑与条件后能导入的修订版，保留 RB5 标记。每份都用空的死斗自定义房间，开启查看器日志，单人出生后保持前台约 20 秒。自动生成两个机器人，看到对应的完成提示即可退出。期望表包含回测基线和只要求出现的观察项。多人顺序不要当作固定规范。
+
+- RB5b 记录 189 项。依次测试下标、跨等待嵌套调用、启动策略、玩家时序、共享下标和事件玩家下标。玩家顺序按栏位号加一编码。
+- RB6 记录 223 项。交换机器人生成顺序，补测小数边界、子程序定义位置和启动顺序。轨迹 51、52、53 代表全局标记，10、20、30、40 加栏位分别表示玩家前读、进入写者、完成写者、玩家后读。解读见[运行时分析](../../../../docs/runtime.md)。
+
+```powershell
+python tools/ws.py probe-run tools/probes/lab/runtime/RuntimeRB5.ow --file tools/probes/lab/runtime/RuntimeRB5.log.txt --no-save
+python tools/ws.py probe-run tools/probes/lab/runtime/RuntimeRB6.ow --file tools/probes/lab/runtime/RuntimeRB6.log.txt --no-save
+```
+
+## RB2
 
 单人导入 [RuntimeBatch.ow](./RuntimeBatch.ow)，开始并出生，保持游戏在前台。约 17 秒后看到“工坊行为测试完成 RB2”即可退出。查看器日志需要开启。屏幕只提示完成，所有读数自动记入查看器。此探针不测负载，也不需要第二位玩家。
 

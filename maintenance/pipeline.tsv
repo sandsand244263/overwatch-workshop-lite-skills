@@ -12,6 +12,6 @@ step	id	name	when	command	judge	assets
 4c	stats-check	数值体检	4b 完成	python C:/owdump/hero-stats/check_completeness.py	退出码 0（7 条断言）	C:\owdump\hero-stats\check_completeness.py
 4d	hero-numbers	重建英雄数值表	4c 完成	v130 → build_hero_numbers.py → merge_hero_numbers.py → gen_hero_numbers.py --src	54 英雄都有生命值；行数波动 ±5%；devcheck 无漂移	tools/merge_hero_numbers.py;tools/gen_hero_numbers.py;docs/hero-numbers.md
 4e	third-party	第三方对照（可选）	4d 完成	python tools/fetch_weirdgloop.py --kind all --out C:/owdump/wg-cache → compare_external.py	一致/口径差/他们滞后/冲突 四类计数，冲突项进 READINGS-NEEDED	tools/fetch_weirdgloop.py;tools/compare_external.py;data/hero-names.tsv
-5	regress	回归	全部生成完	WS_CORPUS=… WS_EXPORT=<导出> python tools/ws.py devcheck	五段全绿；装机份再跑一次	tools/ws.py;tools/perf.py;tools/perf_arrays.py;tools/workshop_flow.py;tools/selfcheck_perf.py;tools/runtime_analysis.py;tools/selfcheck_runtime.py
+5	regress	回归	全部生成完	WS_CORPUS=… WS_EXPORT=<导出> python tools/ws.py devcheck	五段全绿；装机份再跑一次	tools/ws.py;tools/perf.py;tools/perf_arrays.py;tools/workshop_flow.py;tools/selfcheck_perf.py;tools/runtime_analysis.py;tools/runtime_vars.py;tools/runtime_paths.py;tools/selfcheck_runtime.py
 6	baseline-bump	推基线号	回归通过	data/meta.json 的 build/exported + 文档里的 154xxx / 行数	meta.json 与游戏版本一致	data/meta.json
 7	release	发版	基线推完	python tools/bump.py <ver> → CHANGELOG → commit/tag/push → 装机份同步 → 装机份 devcheck	装机份 devcheck 全绿 + tag 已推	tools/bump.py;CHANGELOG.md;tools/maintenance_audit.py;docs/maintenance.md

@@ -168,5 +168,140 @@ class Replay(unittest.TestCase):
             self.assertEqual(result["review"], 6)
 
 
+
+def sub(key, body):
+    return rule(body, event="子程序;" + key)
+
+
+class RuntimePaths(unittest.TestCase):
+    def test_rounding(self):
+        for raw, target in [("-0.5", -1), ("-0.49", 0), ("0.49", 0), ("0.5", 1),
+                            ("1.5", 2), ("999.49", 999), ("999.5", 1000)]:
+            h, = hits(rule(f"全局.i={raw};全局.A[全局.i]=7;"))
+            self.assertEqual((h["index"], h["priority"]), (target, target < 0 or target > 999))
+
+    def test_propagate_and_reset(self):
+        for source in ("全局.i=999;全局.i+=1;", "全局.i=999;全局.i=全局.i+1;"):
+            h, = hits(rule(source + "在索引处设置全局变量(A,全局.i,7);"))
+            self.assertEqual(h["index"], 1000)
+        for barrier in (WAIT, "全局.i=0;", "调用子程序(Missing);", "If(全局.x);End;"):
+            self.assertFalse(hits(rule("全局.i=-1;" + barrier + "全局.A[全局.i]=7;")))
+
+    def test_reads_and_empty_tail(self):
+        code = "全局.A=空数组;全局.i=数量(全局.A)-1;"
+        for expr in ("全局.A[全局.i]", "数组中的值(全局.A,全局.i)"):
+            h, = hits(rule(code + "全局.v=" + expr + ";"))
+            self.assertEqual(h["code"], "array-read")
+        h, = hits(rule(code + "全局.A[全局.i]=77;"))
+        self.assertEqual(h["index"], -1)
+
+    def test_search(self):
+        lookup = "数组值的索引(全局.A,事件玩家)"
+        start = "全局.i=" + lookup + ";"
+        write = "全局.B[全局.i]=2;"
+        for case in (start + write, "全局.B[" + lookup + "]=1;", start + "全局.j=全局.i;全局.B[全局.j]=2;"):
+            h, = hits(rule(case))
+            self.assertEqual(h["code"], "array-search")
+        for case in (start + "If(全局.i>=0);" + write + "End;",
+                     start + "根据条件中止(全局.i==-1);" + write,
+                     "If(数组包含(全局.A,事件玩家));" + start + write + "End;",
+                     start + "全局.i=2;" + write,
+                     "全局.B[数组值的索引(全部英雄,英雄(安娜))]=1;"):
+            self.assertFalse(hits(rule(case)))
+        self.assertTrue(hits(rule(start + "If(全局.i>=0 || 全局.x);" + write + "End;")))
+
+    def test_sync_nested_and_cycles(self):
+        src = rule("调用子程序(X);全局.A[全局.i]=1;") + sub("X", "调用子程序(Y);") + sub(
+            "Y", "全局.i+=1;调用子程序(X);")
+        report = rt.analyze(src, True)
+        h, = report["findings"]
+        self.assertEqual(h["code"], "sub-index")
+        self.assertEqual(h["access"]["path"], ["X", "Y"])
+        self.assertEqual(report["subroutines"]["X"]["writes"][0]["variable"], "全局.i")
+        self.assertEqual(len(report["calls"]), 3)
+
+    def test_ambiguous_or_disabled(self):
+        for src in (sub("X", "全局.i=1;") * 2, "禁用 " + sub("X", "全局.i=1;"), ""):
+            r = rt.analyze(rule("开始规则(X,无动作);全局.r=全局.i;") + src, True)
+            self.assertIsNone(r["calls"][0]["definition_line"])
+            self.assertFalse(r["findings"])
+
+    def test_async_positions(self):
+        body = rule("开始规则(X,重新开始规则);全局.i=2;全局.b=全局.a;")
+        callee = sub("X", "调用子程序(Y);") + sub("Y", "全局.a=全局.i;")
+        for src, position in ((callee + "\n" + body, "before"), (body + "\n" + callee, "after")):
+            a, b = hits(src)
+            self.assertEqual((a["code"], b["code"]), ("async-input", "async-read"))
+            self.assertEqual(a["definition"], position)
+            self.assertEqual(b["access"]["path"], ["X", "Y"])
+
+    def test_async_exclusions(self):
+        for case in ("开始规则(X,无动作);全局.v=全局.a[1];", "调用子程序(X);全局.v=全局.a[0];",
+                     "开始规则(X,无动作);" + WAIT + "全局.v=全局.a[0];",
+                     "If(全局.x);开始规则(X,无动作);Else;全局.v=全局.a[0];End;"):
+            self.assertFalse(hits(rule(case) + sub("X", "全局.a[0]=1;")))
+
+    def test_shared(self):
+        start = "全局.i=栏位(事件玩家);"
+        write = "全局.A[全局.i]=1;"
+        player = "持续 - 每名玩家"
+        for body in (start + WAIT + write, start + "调用子程序(X);" + write, start + "调用子程序(Y);"):
+            h, = hits(rule(body, event=player) + sub("X", WAIT) + sub("Y", "调用子程序(X);" + write))
+            self.assertEqual(h["code"], "shared-index")
+        for case in (start + write, start + WAIT + "全局.i=0;" + write,
+                     "事件玩家.i=栏位(事件玩家);" + WAIT + "全局.A[事件玩家.i]=1;"):
+            self.assertFalse(hits(rule(case, event=player)))
+        self.assertFalse(hits(rule(start + WAIT + write, "事件玩家 == 主机玩家;", player)))
+
+    def test_shared_callee_exclusions(self):
+        caller = rule("全局.i=栏位(事件玩家);调用子程序(X);", event="持续 - 每名玩家")
+        for body in ("If(全局.flag);" + WAIT + "Else;全局.A[全局.i]=1;End;",
+                     WAIT + "全局.i=2;全局.A[全局.i]=1;"):
+            self.assertFalse(hits(caller + sub("X", body)))
+
+    def test_shared_inside_callee(self):
+        src = sub("X", "全局.i=栏位(事件玩家);" + WAIT + "全局.A[全局.i]=5;")
+        self.assertFalse(hits(src))
+        h, = hits(rule("调用子程序(X);", event="持续 - 每名玩家") + src)
+        self.assertEqual(h["code"], "shared-index")
+
+    def test_and_condition(self):
+        def check(t):
+            problems = []
+            rt.core.check_condition_bare_logic(t, problems)
+            return problems
+        cond = "全局.phase == 19 && 全局.fin == 全局.need"
+        self.assertEqual(check(rule("", "\n" + cond + ";"))[0][:2], (2, "error"))
+        for src in (rule("", f"({cond});"), rule("", f"({cond}) == 真;"), rule("If(" + cond + ");End;"),
+                    "禁用 " + rule("", cond + ";"), rule("", '自定义字符串("&&") == 全局.x;')):
+            self.assertFalse(check(src))
+
+    def test_index_add(self):
+        for scope, header, args in (("全局", "全局.A=数组(1,2);", "A,"),
+                                    ("玩家", "事件玩家.A=数组(1,2);", "事件玩家,A,")):
+            for prefix, index in (("", ""), ("在索引处", "1,")):
+                p = []
+                rt.core.check_array_append_hint(header + prefix + "修改" + scope + "变量(" + args + index + "加,1);", p)
+                self.assertEqual(len(p), int(not prefix))
+
+    def test_rb56_observations(self):
+        for v, n, priority in [(5, 189, 4), (6, 223, 5)]:
+            stem = PROBES / f"RuntimeRB{v}"
+            src = stem.with_suffix(".ow").read_text(encoding="utf8")
+            log = stem.with_suffix(".log.txt").read_text(encoding="utf8")
+            entries = logread.probe_window(logread.parse(log), src)
+            rows, errors = logread.parse_expect_file(str(stem.with_suffix(".expect.tsv")))
+            self.assertFalse(errors)
+            self.assertEqual(len({r["key"] for r in rows}), n)
+            for row in rows:
+                item, = logread.series(entries, row["key"])
+                self.assertEqual(logread.judge(row, item[1], 1)[0], "通过", row["key"])
+            report = rt.analyze(src, True)
+            self.assertEqual(report["priority"], priority)
+            for kind in (["shared-index", "sub-index", "async-read"] if v == 5 else
+                         ["async-input", "async-read", "array-round"]):
+                self.assertIn(kind, report["counts"])
+
+
 if __name__ == "__main__":
     unittest.main()

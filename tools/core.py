@@ -2909,6 +2909,9 @@ def check_array_append_hint(text, problems):
     if not arrays:
         return
     for el, vi, oi, scope in VAR_MODIFY_OPS:
+        # RB5b 的下标 5 加 9 只改变该槽位。外层数组无法证明槽位本身也是数组。
+        if el.startswith("在索引处"):
+            continue
         for pos, n, args in _iter_calls(text, el):
             if n <= max(vi, oi):
                 continue
@@ -6021,9 +6024,21 @@ def check_condition_bare_logic(raw, problems):
     导入报「第N行的“真)”之后应有一个关系运算符」；
     改成 `((A) || (B)) == 真;` 就能导。
     判据只看括号外有没有 `||`：`(A || B) == 真` 不算错。
-    `&&` 链不判：9 份真实语料里有模式就写 `(A == 1 && B == 0 && …)`（不带 == 真）且能正常导入，
-    加进来会误报，先按「不能当结论」处理。
+    RB5 第 818 行的顶层 && 被拒。保留可导入的整条括号和外层比较写法。
     """
+    if "&&" in raw:
+        for rule in workshop_flow.parse_rules(raw, mask_text(raw)):
+            for c in rule.conditions:
+                depth = 0
+                for token in re.finditer(r"&&|[()\[\]]", c.text):
+                    if token[0] == "&&":
+                        if depth == 0:
+                            problems.append((c.line, "error",
+                                             "条件顶层直接使用 &&，游戏可能报缺少关系运算子。"
+                                             "把两边分别写成独立的条件语句。", c.column))
+                            break
+                    else:
+                        depth += 1 if token[0] in "([" else -1
     text = _mask(raw.replace("\r\n", "\n"))
     state = 0                     # 0 = 不在条件块；1 = 已见「条件」等 {；2 = 在条件块内
     for i, line in enumerate(text.split("\n"), 1):

@@ -19,6 +19,7 @@ class Rule:
     event: str = ""
     conditions: list = field(default_factory=list)
     actions: list = field(default_factory=list)
+    subroutine: str = ""
 
 
 RULE = re.compile(r'(禁用\s*)?规则\s*\(\s*("[^"]*")\s*\)\s*$')
@@ -60,6 +61,8 @@ def parse_rules(text, masked):
                 continue
             if frames[-1] == "事件" and not rule.event:
                 rule.event = code
+            elif frames[-1] == "事件" and rule.event == "子程序" and not rule.subroutine:
+                rule.subroutine = code
             elif frames[-1] in ("条件", "动作"):
                 target = rule.conditions if frames[-1] == "条件" else rule.actions
                 pos = offset + skip

@@ -12,7 +12,7 @@
 
 ## 排查数组、等待和执行顺序
 
-用 `python tools/ws.py runtime --all 模式.ow` 检查数组边界、等待前可能重复执行的动作和跨规则读写顺序。详见[运行时分析](./docs/runtime.md)。
+用 `python tools/ws.py runtime --all 模式.ow` 检查动态下标、等待重入、子程序间接写入、异步读写和多人共用下标。用 `--all --json` 查看调用关系与读写路径。详见[运行时分析](./docs/runtime.md)。
 
 ## 排查工坊负载
 
