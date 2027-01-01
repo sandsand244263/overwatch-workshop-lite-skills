@@ -22,9 +22,17 @@ ABORT = re.compile(r"根据条件中止\(((?:全局|事件玩家)\.\w+)(?:<0|==-
 
 def refs(code):
     """保留槽位信息。只看赋值的右侧和索引，复合赋值还会读取旧值。"""
+    if "逐帧更新" in code:
+        parts, start = [], 0
+        for match in re.finditer(r"逐帧更新\s*\(", code):
+            if match.start() >= start:
+                parts.append(code[start:match.start()])
+                start = core._paren_close(code, match.end() - 1) + 1
+        code = " ".join(parts + [code[start:]])
     for m in REF.finditer(code):
         pos = re.match(r"\s*\[([^\[\]]+)\]", code[m.end():])
-        yield ".".join(m.groups()), slot(pos[1].strip()) if pos else None
+        first = not pos and re.search(r"首个\s*\(\s*$", code[:m.start()]) and re.match(r"\s*\)", code[m.end():])
+        yield ".".join(m.groups()), slot(pos[1].strip()) if pos else (0 if first else None)
 
 
 def inputs(stmt, w):
@@ -35,6 +43,10 @@ def inputs(stmt, w):
     yield from refs(w.index)
     if w.op != "=":
         yield w.dest, slot(w.index)
+
+
+def additive(w):
+    return w and w.op in ("+=", "-=", "加", "减去")
 
 
 def compatible(a, b):
@@ -82,6 +94,7 @@ class CallGraph:
         queue = deque([(name, (name,))])
         seen, pending, unresolved = set(), set(), set()
         writes, reads, waits, sources = {}, {}, [], {}
+        increments, other = set(), set()
         while queue:
             key, path = queue.popleft()
             if key in seen:
@@ -103,11 +116,20 @@ class CallGraph:
                     waits.append(loc)
                 for item in inputs(s, w):
                     reads.setdefault(item, loc)
+                if additive(w):
+                    increments.add((w.dest, slot(w.index)))
+                    other.update(refs(w.rhs))
+                    other.update(refs(w.index))
+                else:
+                    other.update(inputs(s, w))
+                    if w:
+                        other.add((w.dest, slot(w.index)))
                 if w:
                     writes.setdefault((w.dest, slot(w.index)), loc)
                     if not w.index and PLAYER.search(w.rhs):
                         sources[w.dest] = loc
         result = dict(writes=writes, reads=reads, waits=waits, sources=sources,
+                      only_add=increments - other,
                       starts=sorted(pending), unresolved=sorted(unresolved))
         self.cache[name] = result
         return result
@@ -255,6 +277,9 @@ class PathState:
             for kind, keys, table in (("async-read", used, data["writes"]),
                                       ("async-input", [(w.dest, slot(w.index))] if w else [], data["reads"])):
                 for key, pos in keys:
+                    if (additive(w) and key == w.dest and (key, pos) in data["only_add"]
+                            and (key, pos) not in set(refs(w.rhs)) and (key, pos) not in set(refs(w.index))):
+                        continue
                     loc = next((v for (dest, index), v in table.items()
                                 if dest == key and compatible(pos, index)), None)
                     if not loc:
@@ -281,17 +306,25 @@ class PathState:
         if BRANCH.match(s):
             if s.startswith(("If", "While", "For")):
                 self.overlap(stmt, None)
-                self.frames.append((dict(self.env), set(self.guards), list(self.pending), dict(self.returned)))
+                # 在会合处合并仍可能运行的任务，同级分支之间保持隔离。
+                self.frames.append((dict(self.env), set(self.guards), list(self.pending), dict(self.returned),
+                                    dict(completed=[], fallback=not re.fullmatch(r"If\s*\(真\)", s))))
             elif self.frames and s.startswith("Else"):
-                env, guards, pending, returned = self.frames[-1]
+                env, guards, pending, returned, branch = self.frames[-1]
+                branch["completed"].extend(self.pending)
+                if s == "Else":
+                    branch["fallback"] = False
                 self.env, self.guards = dict(env), set(guards)
                 self.pending, self.returned = list(pending), dict(returned)
                 self.overlap(stmt, None)
             elif s == "End":
                 if self.frames:
-                    self.frames.pop()
+                    _, _, pending, _, branch = self.frames.pop()
+                    merged = branch["completed"] + self.pending
+                    if branch["fallback"]:
+                        merged.extend(pending)
+                    self.pending = list({(p[0], p[1]): p for p in merged}.values())
                 self.env.clear()
-                self.pending.clear()
                 self.guards.clear()
                 self.returned.clear()
             name, args = call(s)

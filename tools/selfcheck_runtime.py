@@ -241,6 +241,23 @@ class RuntimePaths(unittest.TestCase):
                      "If(全局.x);开始规则(X,无动作);Else;全局.v=全局.a[0];End;"):
             self.assertFalse(hits(rule(case) + sub("X", "全局.a[0]=1;")))
 
+    def test_async_after_end(self):
+        ready = rule("If(全局.flag);开始规则(X,无动作);End;全局.A[1]=7;")
+        h, = hits(ready + sub("X", "全局.result=全局.A[1];"))
+        self.assertEqual(h["code"], "async-input")
+        self.assertFalse(hits(ready + sub("X", "全局.result=首个(全局.A);")))
+        self.assertFalse(hits(rule("If(全局.flag);开始规则(X,无动作);" + WAIT +
+                                   "End;全局.A[1]=7;") + sub("X", "全局.result=全局.A[1];")))
+
+    def test_async_live_expression(self):
+        src = rule("开始规则(X,无动作);创建地图文本(A,B,逐帧更新(全局.A + 数量(全局.B)),D);")
+        self.assertFalse(hits(src + sub("X", "全局.A=2;全局.B=空数组;")))
+
+    def test_async_independent_sums(self):
+        src = rule("开始规则(X,无动作);全局.A[1]+=3;")
+        self.assertFalse(hits(src + sub("X", "全局.A[1]+=4;")))
+        self.assertTrue(hits(src + sub("X", "全局.A[1]+=4;全局.B=全局.A[1];")))
+
     def test_shared(self):
         start = "全局.i=栏位(事件玩家);"
         write = "全局.A[全局.i]=1;"
