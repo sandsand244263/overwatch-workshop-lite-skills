@@ -1,0 +1,130 @@
+设置
+{
+	主程序
+	{
+		描述: "单人出生后保持游戏在前台，约 5 秒自动完成。读数写入查看器。"
+		模式名称: "工坊行为回归 RB7"
+	}
+
+	模式
+	{
+		死斗
+		{
+			启用地图
+			{
+				地图工坊室内 972777519512064577
+			}
+		}
+
+		综合
+		{
+			游戏模式开始: 即时
+			随机英雄复生: 开启
+		}
+	}
+}
+
+变量
+{
+	全局:
+		0: spots
+		1: nearIdx
+		2: pickIdx
+		3: rawIdx
+		4: flagList
+		5: hitIdx
+		6: rowList
+		7: gateVal
+		8: keyList
+		9: gridVal
+		10: freeList
+		11: resultList
+		12: heroes
+		13: tickList
+}
+
+规则("RB7 查找与保护条件")
+{
+	事件
+	{
+		持续 - 全局;
+	}
+
+	动作
+	{
+		等待直到(游戏正在进行中 == 真, 120);
+		等待直到(已重生(主机玩家) == 真, 60);
+		等待(1, 无视条件);
+		记入查看器(自定义字符串("[base] probe=RB7"));
+		全局.spots = 数组(矢量(30, 1, 0), 矢量(10, 1, 0), 矢量(20, 1, 0));
+		全局.rawIdx = 数组值的索引(全局.spots, 已排序的数组(全局.spots, 相距距离(矢量(19, 1, 0), 当前数组元素)));
+		全局.pickIdx = 数组值的索引(全局.spots, 已排序的数组(全局.spots, 相距距离(矢量(19, 1, 0), 当前数组元素))[0]);
+		全局.nearIdx = 数组值的索引(全局.spots, 首个(已排序的数组(全局.spots, 相距距离(矢量(19, 1, 0), 当前数组元素))));
+		等待(0.128, 无视条件);
+		记入查看器(自定义字符串("[vec0] raw={0} pick={1} first={2}", 全局.rawIdx, 全局.pickIdx, 全局.nearIdx));
+		全局.rawIdx = 数组值的索引(全局.spots, 已排序的数组(全局.spots, 相距距离(矢量(11, 1, 0), 当前数组元素)));
+		全局.pickIdx = 数组值的索引(全局.spots, 已排序的数组(全局.spots, 相距距离(矢量(11, 1, 0), 当前数组元素))[0]);
+		全局.nearIdx = 数组值的索引(全局.spots, 首个(已排序的数组(全局.spots, 相距距离(矢量(11, 1, 0), 当前数组元素))));
+		等待(0.128, 无视条件);
+		记入查看器(自定义字符串("[vec1] raw={0} pick={1} first={2}", 全局.rawIdx, 全局.pickIdx, 全局.nearIdx));
+		全局.flagList = 字符串分割(自定义字符串("a,b,c"), 自定义字符串(","));
+		全局.flagList[0] = 假;
+		等待(0.128, 无视条件);
+		记入查看器(自定义字符串("[flags] any={0} hit={1} literal={2}", 对任意为“真”(全局.flagList, 当前数组元素) ? 1 : 0, 数组值的索引(全局.flagList, 真), 数组值的索引(全局.flagList, 自定义字符串("b"))));
+		全局.rowList = 数组(数组(0, 11, 22), 数组(1, 2, 3, 4), 数组(1, 2, 3, 4, 5));
+		全局.hitIdx = 数组值的索引(全局.rowList[0], 33);
+		全局.gateVal = 0;
+		If(全局.rowList[全局.hitIdx][4] != 假);
+		全局.gateVal = 1;
+		End;
+		等待(0.128, 无视条件);
+		记入查看器(自定义字符串("[row0] idx={0} gate={1} item={2}", 全局.hitIdx, 全局.gateVal, 全局.rowList[全局.hitIdx][4] + 0));
+		全局.hitIdx = 数组值的索引(全局.rowList[0], 11);
+		全局.gateVal = 0;
+		If(全局.rowList[全局.hitIdx][4] != 假);
+		全局.gateVal = 1;
+		End;
+		等待(0.128, 无视条件);
+		记入查看器(自定义字符串("[row1] idx={0} gate={1} item={2}", 全局.hitIdx, 全局.gateVal, 全局.rowList[全局.hitIdx][4] + 0));
+		全局.hitIdx = 数组值的索引(全局.rowList[0], 22);
+		全局.gateVal = 0;
+		If(全局.rowList[全局.hitIdx][4] != 假);
+		全局.gateVal = 1;
+		End;
+		等待(0.128, 无视条件);
+		记入查看器(自定义字符串("[row2] idx={0} gate={1} item={2}", 全局.hitIdx, 全局.gateVal, 全局.rowList[全局.hitIdx][4] + 0));
+		全局.keyList = 空数组;
+		If(数组包含(全局.keyList, 自定义字符串("{0}", 主机玩家)) == 假);
+		修改全局变量(keyList, 添加至数组, 自定义字符串("{0}", 主机玩家));
+		End;
+		等待(0.128, 无视条件);
+		记入查看器(自定义字符串("[key0] size={0} index={1}", 数量(全局.keyList), 数组值的索引(全局.keyList, 自定义字符串("{0}", 主机玩家))));
+		If(数组包含(全局.keyList, 自定义字符串("{0}", 主机玩家)) == 假);
+		修改全局变量(keyList, 添加至数组, 自定义字符串("{0}", 主机玩家));
+		End;
+		等待(0.128, 无视条件);
+		记入查看器(自定义字符串("[key1] size={0} index={1}", 数量(全局.keyList), 数组值的索引(全局.keyList, 自定义字符串("{0}", 主机玩家))));
+		全局.gridVal = 数组(11, 22, 33);
+		全局.freeList = 已过滤的数组(全局.spots, !全局.gridVal[当前数组索引]);
+		全局.hitIdx = 数组值的索引(全局.spots, 已排序的数组(全局.freeList, 相距距离(矢量(11, 1, 0), 当前数组元素))[0]);
+		全局.resultList = 数组(11, 22, 33);
+		全局.resultList[全局.hitIdx] = 77;
+		等待(0.128, 无视条件);
+		记入查看器(自定义字符串("[grid0] size={0} idx={1} box={2}", 数量(全局.freeList), 全局.hitIdx, 全局.resultList[0] * 10000 + 全局.resultList[1] * 100 + 全局.resultList[2]));
+		全局.gridVal = 数组(11, 0, 33);
+		全局.freeList = 已过滤的数组(全局.spots, !全局.gridVal[当前数组索引]);
+		全局.hitIdx = 数组值的索引(全局.spots, 已排序的数组(全局.freeList, 相距距离(矢量(11, 1, 0), 当前数组元素))[0]);
+		全局.resultList = 数组(11, 22, 33);
+		全局.resultList[全局.hitIdx] = 77;
+		等待(0.128, 无视条件);
+		记入查看器(自定义字符串("[grid1] size={0} idx={1} box={2}", 数量(全局.freeList), 全局.hitIdx, 全局.resultList[0] * 10000 + 全局.resultList[1] * 100 + 全局.resultList[2]));
+		全局.tickList = 数组(11, 22, 33);
+		全局.hitIdx = 数组值的索引(全局.heroes, 所用英雄(主机玩家));
+		全局.tickList[全局.hitIdx] += 1;
+		全局.heroes = 全部英雄;
+		等待(0.128, 无视条件);
+		记入查看器(自定义字符串("[hero] before={0} slot={1} after={2}", 全局.hitIdx, 全局.tickList[0], 数组值的索引(全局.heroes, 所用英雄(主机玩家))));
+		等待(0.128, 无视条件);
+		记入查看器(自定义字符串("[end] probe=RB7"));
+	}
+}

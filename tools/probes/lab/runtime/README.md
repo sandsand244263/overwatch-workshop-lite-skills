@@ -1,4 +1,14 @@
-# 工坊运行时回归 RB2 至 RB6
+# 工坊运行时回归 RB2 至 RB7
+
+## 搜索与保护条件 RB7
+
+[测试代码](./RuntimeRB7.ow)在空的单人自定义房间中执行一次。出生后保持前台约 5 秒，查看器应出现开场、11 组数据和收尾。满格与未初始化用例有意将 −1 用作测试数组下标。可在 Lite 根目录离线回放。
+
+```powershell
+python tools/ws.py probe-run tools/probes/lab/runtime/RuntimeRB7.ow --file tools/probes/lab/runtime/RuntimeRB7.log.txt --no-save
+```
+
+[期望表](./RuntimeRB7.expect.tsv)共 31 项。用 `[标签]字段` 指定查找范围，如 `[vec0]raw` 和 `[vec1]raw`。英雄表就绪后的索引随所选英雄变化，仅要求非负。box 将三个两位数按位置拼接，772233 表示首项从 11 变成 77。详见[适用条件](../../../../docs/runtime.md)。
 
 ## 联合探针 RB5b 与 RB6
 

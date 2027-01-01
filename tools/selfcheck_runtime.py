@@ -320,5 +320,122 @@ class RuntimePaths(unittest.TestCase):
                 self.assertIn(kind, report["counts"])
 
 
+
+class SearchRegression(unittest.TestCase):
+    start = "全局.i=数组值的索引(全局.A,全局.k);"
+    use = "全局.B[全局.i]=1;"
+    member = "If(数组包含(全局.A,全局.k));"
+    direct = "全局.B[数组值的索引(全局.A,全局.k)]=1;"
+    add = "修改全局变量(A,添加至数组,全局.k);"
+
+    def codes(self, src):
+        return [h["code"] for h in hits(src)]
+
+    def test_join_and_pause(self):
+        for middle in ("", "If(全局.x);全局.y=8;End;", WAIT,
+                       "If(全局.x);全局.i=3;End;", "If(全局.x);全局.i=3;Else;全局.z=4;End;"):
+            self.assertEqual(self.codes(rule(self.start + middle + self.use)), ["array-search"])
+        self.assertFalse(hits(rule(self.start + "If(全局.x);全局.i=3;Else;全局.i=2;End;" + self.use)))
+        self.assertFalse(hits(rule(self.start + "If(全局.i>=0);" + self.use + "End;")))
+
+    def test_literal_identity(self):
+        for a, b in [('字', '文'), ('b', 'cat'), ('a b', 'ab'), ('x;{}', 'y;{}'), ('b', 'b')]:
+            check = self.member.replace("全局.k", f'自定义字符串("{a}")')
+            target = self.direct.replace("全局.k", f'自定义字符串("{b}")')
+            self.assertEqual(self.codes(rule(check + target + "End;")), [] if a == b else ["array-search"])
+        self.assertTrue(hits(rule(self.member.replace("全局.k", "2") + self.direct.replace("全局.k", "3") + "End;")))
+
+    def test_write_order_and_invalidation(self):
+        same = self.direct.replace("全局.B", "全局.A")
+        self.assertFalse(hits(rule(self.member + self.direct + "End;")))
+        self.assertEqual(self.codes(rule(self.member + same + same + "End;")), ["array-search"])
+        for w in ("全局.A=空数组;", "全局.k=6;", "全局.A[2]=1;"):
+            self.assertTrue(hits(rule(self.member + w + self.direct + "End;")))
+            src = rule(self.member + "调用子程序(X);" + self.direct + "End;")
+            self.assertTrue(hits(src + sub("X", "调用子程序(Y);") + sub("Y", w)))
+            self.assertFalse(hits(src + sub("X", "全局.A2=0;")))
+
+    def test_append(self):
+        for test in ("!数组包含(全局.A,全局.k)", "数组包含(全局.A,全局.k)==假"):
+            code = f"If({test});" + self.add + "End;" + self.start + self.use
+            for k in (2, 3):
+                self.assertFalse(hits(rule(f"全局.A=数组(1,2);全局.k={k};" + code)))
+            self.assertTrue(hits(rule(code.replace(self.add, self.add.replace("全局.k", "3")))))
+            self.assertTrue(hits(rule(code.replace(self.add, self.add + "全局.k=4;"))))
+            self.assertTrue(hits(rule(code.replace(self.add, self.add + WAIT))))
+            self.assertTrue(hits(rule("全局.A=空数组;全局.A[999]=7;" + code)))
+
+    def test_rb7_boundaries(self):
+        sorted_ = "已排序的数组(全局.A,相距距离(事件玩家,当前数组元素))"
+        raw = self.direct.replace("全局.k", sorted_)
+        nonempty = "If(对任意为“真”(全局.A,当前数组元素));"
+        for body in (raw, self.direct.replace("全局.k", "真")):
+            self.assertTrue(hits(rule(body)))
+            self.assertFalse(hits(rule(nonempty + body + "End;")))
+            for mod in (WAIT, "全局.A=空数组;"):
+                self.assertTrue(hits(rule(nonempty + mod + body + "End;")))
+        filtered = raw.replace("已排序的数组(全局.A,", "已排序的数组(已过滤的数组(全局.A,全局.f),")
+        self.assertTrue(hits(rule(nonempty + filtered + "End;")))
+        head = "If(全局.B[数组值的索引(全局.A,全局.k)][4]!=假);"
+        self.assertFalse(hits(rule(head + self.direct + "End;")))
+        self.assertTrue(hits(rule(head + "全局.k=7;" + self.direct + "End;")))
+
+    def test_delayed_table(self):
+        init = "全局.A=全部英雄;"
+        player = rule(self.direct, event="持续 - 每名玩家")
+        self.assertEqual(self.codes(rule(WAIT + init) + player), ["array-init"])
+        self.assertEqual(self.codes(rule(init + WAIT) + player), ["array-search"])
+        self.assertFalse(hits(rule(WAIT + init) + rule(self.member + self.direct + "End;", event="持续 - 每名玩家")))
+
+    def test_callee_search(self):
+        head = rule(self.start + "调用子程序(X);") + sub("X", "调用子程序(Y);")
+        h, = hits(head + sub("Y", self.use * 2))
+        self.assertEqual((h["code"], h["access"]["path"], len(h["uses"])), ("sub-search", ["X", "Y"], 2))
+        for guard in ("全局.i>=0", "全局.t[全局.i]==3", "(全局.t[全局.i]==1||全局.t[全局.i]==2)"):
+            self.assertFalse(hits(head + sub("Y", f"If({guard});" + self.use + "End;")))
+        for guard in ("全局.t[全局.i]==0", "全局.i>=0||全局.f", "全局.t[全局.j]==3"):
+            self.assertTrue(hits(head + sub("Y", f"If({guard});" + self.use + "End;")))
+        self.assertFalse(hits(head + sub("Y", "全局.i=2;" + self.use)))
+        self.assertFalse(hits(head + sub("Y", "根据条件中止(全局.i<0);" + self.use)))
+
+    def test_guard_does_not_escape_child(self):
+        src = rule(self.start + "调用子程序(X);")
+        src += sub("X", "调用子程序(Y);" + self.use)
+        src += sub("Y", "根据条件中止(全局.i<0);" + self.use)
+        h, = hits(src)
+        self.assertEqual([a["path"] for a in h["uses"]], [["X"]])
+
+    def test_restore(self):
+        recur = "调用子程序(X);"
+        body = "全局.i+=1;If(全局.x);" + recur + self.use + "End;全局.i-=1;"
+        self.assertFalse(hits(sub("X", body)))
+        for extra in ("根据条件中止(全局.flag);", "全局.i+=1;", WAIT):
+            self.assertTrue(hits(rule(recur) + sub("X", extra + body)))
+
+    def test_resolution(self):
+        source = "子程序{0: X 1: Z}" + sub("Z", "调用子程序(X);")
+        cases = [("", "declared"), ("禁用 " + sub("X", ""), "inactive"),
+                 (sub("X", "") * 2, "multiple"), (sub("X", ""), "resolved")]
+        for defs, status in cases:
+            site, = rt.analyze(source + defs, True)["calls"]
+            self.assertEqual((site["resolution"], site["reachable"]), (status, False))
+        site, = rt.analyze(rule("调用子程序(Q);"), True)["calls"]
+        self.assertEqual((site["resolution"], site["reachable"]), ("missing", True))
+
+    def test_rb7_replay(self):
+        stem = PROBES / "RuntimeRB7"
+        src = stem.with_suffix(".ow").read_text(encoding="utf8")
+        log = stem.with_suffix(".log.txt").read_text(encoding="utf8")
+        entries = logread.probe_window(logread.parse(log), src)
+        rows, errors = logread.parse_expect_file(str(stem.with_suffix(".expect.tsv")))
+        self.assertFalse(errors)
+        self.assertEqual((len(rows), len(entries)), (31, 13))
+        for row in rows:
+            item, = logread.series(entries, row["key"])
+            self.assertEqual(logread.judge(row, item[1], 1)[0], "通过", row["key"])
+        self.assertEqual(len(logread.series(entries, "raw")), 2)
+        self.assertFalse(logread.series(entries, "[vec2]raw"))
+        self.assertEqual(rt.analyze(src, True)["counts"], {"array-search": 3})
+
 if __name__ == "__main__":
     unittest.main()

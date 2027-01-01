@@ -1,0 +1,32 @@
+格号	结构说明	期望	容差	依据	备注
+[vec0]raw	坐标排序第一轮 raw	2		国服观测 2027-01-01	RB7
+[vec0]pick	坐标排序第一轮 pick	2		国服观测 2027-01-01	RB7
+[vec0]first	坐标排序第一轮 first	2		国服观测 2027-01-01	RB7
+[vec1]raw	坐标排序第二轮 raw	1		国服观测 2027-01-01	RB7
+[vec1]pick	坐标排序第二轮 pick	1		国服观测 2027-01-01	RB7
+[vec1]first	坐标排序第二轮 first	1		国服观测 2027-01-01	RB7
+[flags]any	字符串与真值 any	1		国服观测 2027-01-01	RB7
+[flags]hit	字符串与真值 hit	1		国服观测 2027-01-01	RB7
+[flags]literal	字符串与真值 literal	1		国服观测 2027-01-01	RB7
+[row0]idx	缺键 idx	-1		国服观测 2027-01-01	RB7
+[row0]gate	缺键 gate	0		国服观测 2027-01-01	RB7
+[row0]item	缺键 item	0		国服观测 2027-01-01	RB7
+[row1]idx	短行 idx	1		国服观测 2027-01-01	RB7
+[row1]gate	短行 gate	0		国服观测 2027-01-01	RB7
+[row1]item	短行 item	0		国服观测 2027-01-01	RB7
+[row2]idx	长行 idx	2		国服观测 2027-01-01	RB7
+[row2]gate	长行 gate	1		国服观测 2027-01-01	RB7
+[row2]item	长行 item	5		国服观测 2027-01-01	RB7
+[key0]size	首次补入 size	1		国服观测 2027-01-01	RB7
+[key0]index	首次补入 index	0		国服观测 2027-01-01	RB7
+[key1]size	再次查找 size	1		国服观测 2027-01-01	RB7
+[key1]index	再次查找 index	0		国服观测 2027-01-01	RB7
+[grid0]size	满格 size	0		国服观测 2027-01-01	RB7
+[grid0]idx	满格 idx	-1		国服观测 2027-01-01	RB7
+[grid0]box	满格 box	772233		国服观测 2027-01-01	RB7
+[grid1]size	一个空位 size	1		国服观测 2027-01-01	RB7
+[grid1]idx	一个空位 idx	1		国服观测 2027-01-01	RB7
+[grid1]box	一个空位 box	117733		国服观测 2027-01-01	RB7
+[hero]before	英雄表延迟赋值 before	-1		国服观测 2027-01-01	RB7
+[hero]slot	英雄表延迟赋值 slot	12		国服观测 2027-01-01	RB7
+[hero]after	英雄表延迟赋值 after	>=0		国服观测 2027-01-01	当局为 49，随英雄变化

@@ -133,7 +133,8 @@ def constant(s):
 
 
 def analyze(text, include_all=False):
-    rules = parse_rules(text, core.mask_text(text))
+    masked = core.mask_text(text)
+    rules = parse_rules(text, masked)
     active, readers, writers = [], defaultdict(list), defaultdict(set)
     for i, r in enumerate(rules):
         if any(perf._false(c.text) for c in r.conditions) or perf._tamper_template(r):
@@ -151,7 +152,7 @@ def analyze(text, include_all=False):
             if other:
                 writers["全局." + other[1]].add(-1)
 
-    graph = CallGraph(active)
+    graph = CallGraph(active, masked)
     findings = []
     for i, rule, actions in active:
         def emit(stmt, code, reason, advice, priority=False, **info):
@@ -259,7 +260,7 @@ def analyze(text, include_all=False):
         counts[h["code"]] += 1
     return dict(rules=len(active), priority=priority, review=len(findings)-priority, counts=dict(counts),
                 subroutines=graph.export() if include_all else {}, calls=graph.sites if include_all else [],
-                findings=findings if include_all else findings[:priority])
+                mitigated=graph.notes if include_all else [], findings=findings if include_all else findings[:priority])
 
 
 def run(args):
@@ -285,6 +286,13 @@ def run(args):
                 missing = sum(c["definition_line"] is None for c in report["calls"])
                 print("  子程序 %d 个，调用 %d 处，无法唯一解析 %d 处。用 --all --json 查看读写路径。"
                       % (len(report["subroutines"]), len(report["calls"]), missing))
+                labels = {"multiple": "多个启用定义", "inactive": "定义未启用", "declared": "仅声明", "missing": "缺少声明和定义"}
+                for site in report["calls"]:
+                    if site["resolution"] != "resolved":
+                        route = "有事件入口" if site["reachable"] else "未从事件连通"
+                        print(f"    第 {site['line']} 行 {site['target']} · {labels[site['resolution']]} · {route}")
+            if report["mitigated"]:
+                print(f"  {len(report['mitigated'])} 个下标使用点已降级，依据见 --all --json 的 mitigated。")
             for h in report["findings"]:
                 print("  [%s] 第 %d 行「%s」%s" % (h["code"], h["line"], h["rule"], h["reason"]))
                 if "access" in h:

@@ -264,6 +264,11 @@ def parse_expect_file(path):
 
 def series(entries, key):
     """抓某个键的整条读数序列 -> [(秒, 值)]。键按词边界匹配，c1 不会吃掉 c10。"""
+    # [标签]键 可区分多轮使用的同名字段。普通格号沿用原来的匹配方式。
+    qualified = re.fullmatch(r"\[([^\]]+)\](\w+)", key)
+    if qualified:
+        entries = (e for e in entries if e["tag"] == qualified[1])
+        key = qualified[2]
     rx = re.compile(r"(?<![\w\u4e00-\u9fa5])" + re.escape(key) + r"\s*[=:：]\s*(-?\d+(?:\.\d+)?)")
     out = []
     for e in entries:
@@ -327,7 +332,7 @@ def report_expect_file(entries, rows, path, verbose=False):
 
     print("\n期望表：%s（%d 项断言）" % (os.path.basename(path), len(rows)))
     head = ("格号", "结构说明", "预期", "实际", "结论")
-    widths = [8, 26, 10, 10, 8]
+    widths = [16 if any(r["key"].startswith("[") for r in rows) else 8, 26, 10, 10, 8]
     print("  " + " ".join(_pad(h, w) for h, w in zip(head, widths)))
     print("  " + " ".join("-" * w for w in widths))
     for row, actual, count, verdict, _why in results:

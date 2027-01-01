@@ -1,0 +1,13 @@
+[00:00:09] [base] probe=RB7
+[00:00:09] [vec0] raw=2 pick=2 first=2
+[00:00:09] [vec1] raw=1 pick=1 first=1
+[00:00:09] [flags] any=1 hit=1 literal=1
+[00:00:09] [row0] idx=-1 gate=0 item=0
+[00:00:09] [row1] idx=1 gate=0 item=0
+[00:00:09] [row2] idx=2 gate=1 item=5
+[00:00:09] [key0] size=1 index=0
+[00:00:10] [key1] size=1 index=0
+[00:00:10] [grid0] size=0 idx=-1 box=772233
+[00:00:10] [grid1] size=1 idx=1 box=117733
+[00:00:10] [hero] before=-1 slot=12 after=49
+[00:00:10] [end] probe=RB7
