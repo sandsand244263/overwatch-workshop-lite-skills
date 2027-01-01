@@ -10,7 +10,8 @@
   4. 语料里每个 添加至数组(...) 的参数个数与 core._iter_calls 一致
 
 跑法：
-  python tools/selfcheck_statements.py [--verbose]
+  python tools/selfcheck_statements.py [--verbose] [--public]
+--public 仅检查公开探针，要求至少一个探针且覆盖添加至数组。
 公开仓没有 local_paths.json，语料路径走 WS_CORPUS（默认私有仓那份）。
 
 退出码：全绿 0；任一断言红 1。
@@ -35,9 +36,9 @@ def read(p):
         return f.read()
 
 
-def files():
+def files(public=False):
     out = []
-    if os.path.isdir(CORPUS):
+    if not public and os.path.isdir(CORPUS):
         out += [(p, "corpus") for p in sorted(glob.glob(os.path.join(CORPUS, "*.ow")))]
     out += [(p, "probe") for p in sorted(glob.glob(os.path.join(PROBES, "**", "*.ow"),
                                                    recursive=True))]
@@ -51,13 +52,15 @@ def main():
               "（先写切句器，见计划 Task 1.1）")
         return 1
 
+    public = "--public" in sys.argv
+    sources = files(public)
     bad = []
     n_corpus = n_probe = 0
     n_units = 0
     kinds = {}
 
     # 1) 逐字节还原
-    for path, src in files():
+    for path, src in sources:
         text = read(path)
         units = core.split_statements(text)
         n_units += len(units)
@@ -76,14 +79,16 @@ def main():
             n_corpus += 1
         else:
             n_probe += 1
-    if n_corpus < 9:
-        bad.append("语料只找到 %d 份（应为 9 份，检查 WS_CORPUS）" % n_corpus)
+    if not n_probe:
+        bad.append("未找到公开探针")
+    if not public and n_corpus < 9:
+        bad.append("语料只找到 %d 份（至少需要 9 份，检查 WS_CORPUS）" % n_corpus)
     print("[1/4] 逐字节还原          %s（语料 %d 份 + 探针 %d 份，共 %d 单元）"
           % ("✓" if not bad else "✗", n_corpus, n_probe, n_units))
 
     # 2) statement 必须以 ; 结尾
     bad2 = []
-    for path, _src in files():
+    for path, _src in sources:
         text = read(path)
         for u in core.split_statements(text):
             if u["kind"] != "statement":
@@ -115,7 +120,7 @@ def main():
     # 4) 添加至数组 参数个数与 _iter_calls 一致
     bad4 = []
     n_call = 0
-    for path in sorted(glob.glob(os.path.join(CORPUS, "*.ow"))):
+    for path, _src in sources:
         text = read(path)
         old = [cnt for _pos, cnt, _args in core._iter_calls(text, "添加至数组")]
         new = []
@@ -128,6 +133,8 @@ def main():
         n_call += len(old)
         if old != new:
             bad4.append("%s：旧 %r / 新 %r" % (os.path.basename(path), old, new))
+    if not n_call:
+        bad4.append("没有覆盖添加至数组调用")
     print("[4/4] 添加至数组 参数一致 %s（%d 处调用）"
           % ("✓" if not bad4 else "✗", n_call))
 

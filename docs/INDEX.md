@@ -19,6 +19,8 @@
 | [syntax.md](./syntax.md) | 动作与值函数用法速查 | 写具体动作 |
 | [patterns.md](./patterns.md) | 常用模式骨架（计分/回合/商店…） | 要照着写一个模式 |
 | [basics.md](./basics.md) | 工坊基础概念 | 刚开始学 |
+| [maintenance.md](./maintenance.md) | 维护清单、公开回归和发版验证 | 发布更新 |
+| [perf.md](./perf.md) | 定位高频循环、逐帧射线和负载读数问题 | 炸房、负载高、掉帧 |
 | [cost-patterns.md](./cost-patterns.md) | 元素数怎么省 | 接近 32768 上限 |
 | [limits.md](./limits.md) | 硬限制（元素、规则大小、皮肤、机器人） | 担心超限 |
 | [settings-map.md](./settings-map.md) | 设置键的层与取值 | 写设置块 |

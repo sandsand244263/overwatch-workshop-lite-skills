@@ -12,6 +12,7 @@
 用法：
     python tools/maintenance_audit.py            # 人读摘要
     python tools/maintenance_audit.py --quiet     # 只出结论行（devcheck 用）
+    python tools/maintenance_audit.py --public    # 公开包的登记与流程文档检查
     python tools/maintenance_audit.py --days 30   # 改"最近新增"的窗口
 
 退出码：0 一致；1 有缺口（缺口逐条打印，带修法）。
@@ -50,17 +51,27 @@ def read_ignore():
             if (r.get("path") or "").strip()}
 
 
+# 公开包只含登记信息，完整回归仍须在维护机上逐个验证这两个外部文件。
+EXTERNAL = {
+    r"C:\owdump\hero-stats\build_all_full.py": "4b",
+    r"C:\owdump\hero-stats\check_completeness.py": "4c",
+}
+
+
 def resolve(asset):
     """assets 里可能是仓库相对路径，也可能是本机绝对路径（C:\\owdump\\...）。"""
+    directory = os.environ.get("WS_HERO_STATS_DIR")
+    if directory and asset in EXTERNAL:
+        return os.path.isfile(os.path.join(directory, asset.split("\\")[-1]))
     if os.path.isabs(asset) or (len(asset) > 1 and asset[1] == ":"):
         return os.path.isfile(asset)
     return os.path.isfile(os.path.join(ROOT, asset))
 
 
-def skill_text():
-    if not os.path.isfile(SKILL):
+def skill_text(path):
+    if not os.path.isfile(path):
         return ""
-    with io.open(SKILL, encoding="utf-8", errors="replace") as f:
+    with io.open(path, encoding="utf-8", errors="replace") as f:
         return f.read()
 
 
@@ -94,7 +105,9 @@ def main():
     ap = argparse.ArgumentParser(description="维护层自洽检查（清单↔技能↔仓库）")
     ap.add_argument("--quiet", action="store_true")
     ap.add_argument("--days", type=int, default=14)
+    ap.add_argument("--public", action="store_true", help="核对公开流程文档与仓内资产，外部脚本只核登记")
     a = ap.parse_args()
+    sop = os.path.join(ROOT, "docs", "maintenance.md") if a.public else SKILL
 
     steps = read_pipeline()
     problems = []
@@ -102,15 +115,22 @@ def main():
         problems.append("清单读不到：%s（维护流程没有唯一源头了）" % PIPE)
 
     # ① 登记的资产存在
+    pending = dict(EXTERNAL)
     for r in steps:
         for asset in [x.strip() for x in (r.get("assets") or "").split(";") if x.strip()]:
+            if EXTERNAL.get(asset) == r["step"]:
+                pending.pop(asset, None)
+                if a.public:
+                    continue
             if not resolve(asset):
                 problems.append("登记了但文件不存在：%s（step %s）" % (asset, r["step"]))
 
     # ② 每个 step 在技能 SOP 里出现
-    st = skill_text()
+    for asset, step in pending.items():
+        problems.append("外部脚本未登记在步骤 %s：%s" % (step, asset))
+    st = skill_text(sop)
     if not st:
-        problems.append("读不到技能文件：%s（用 WS_UPDATE_SKILL 指定）" % SKILL)
+        problems.append("读不到维护流程文档：%s" % sop)
     else:
         for r in steps:
             sid = r["step"].strip()
@@ -138,8 +158,9 @@ def main():
             if not os.path.isfile(os.path.join(ROOT, rel)):
                 problems.append("技能里引用了不存在的文件：%s → 改技能或补文件" % rel)
 
+    label = "公开包（2 项外部脚本仅核登记）" if a.public else "维护层自洽"
     if a.quiet:
-        print("维护层自洽：%s（%d 步%s）" % (
+        print(label + "：%s（%d 步%s）" % (
             "通过" if not problems else "%d 处缺口" % len(problems), len(steps),
             "，%d 个新文件待归类" % len(hints) if hints else ""))
     else:
@@ -147,7 +168,7 @@ def main():
         print("清单：%s（%d 步）" % (PIPE, len(steps)))
         for r in steps:
             print("  %-3s %-14s %s" % (r["step"], r["name"], (r["command"] or "")[:70]))
-        print("技能：%s" % SKILL)
+        print("%s：%s" % (label, sop))
         if not last_tag():
             print("\n（无版本 tag：跳过「新增文件」扫描，该检查在发布仓做）")
         if hints:

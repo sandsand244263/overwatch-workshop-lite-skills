@@ -10,6 +10,10 @@
 
 ---
 
+## 排查工坊负载
+
+用 `python tools/ws.py perf 模式.ow` 查找高频循环、逐帧射线和可以复用的数组计算。详见[实机对照与优化建议](./docs/perf.md)。维护者可查看[发布流程](./docs/maintenance.md)。
+
 ## 它还知道地图
 
 - **每个模式能用哪些图**：21 个模式、314 条组合，全部经游戏导入验证
@@ -182,6 +186,7 @@ workshop-lite/
 │   ├── syntax.md                  语法参考
 │   ├── pitfalls.md                执行机制陷阱：循环、等待、数组、事件
 │   ├── patterns.md                设计模式与可套用骨架
+│   ├── perf.md                    负载与掉帧排查、实机对照
 │   ├── cost-patterns.md           省元素与省性能的手法
 │   ├── limits.md                  容量上限 + 元素估算公式
 │   ├── settings-map.md            设置界面六分区与层级来源
@@ -214,12 +219,14 @@ python tools/ws.py doctor                         # 环境自检（Python/数据
 python tools/ws.py check 模式.ow                  # 校验：先列「必改」，再列「提示」
 python tools/ws.py check 模式.ow --json           # 结构化输出，给编辑器/CI
 python tools/ws.py deliver 模式.ow                # 交付：固定三行（文件/怎么跑/看哪里），有必改不打印
-python tools/ws.py devcheck                       # 一条命令跑完全部回归（发版前必跑）
+python tools/ws.py devcheck --public              # 公开包回归
+python tools/ws.py devcheck --corpus              # 维护机完整回归（发版前必跑）
 python tools/ws.py fix 导出的.txt                  # 修成可导入版本，并复校
 python tools/ws.py report 模式.ow                 # 误报反馈：生成脱敏的最小复现（不含模式名/内容）
 python tools/ws.py probe-template --cells 8        # 生成探针：自带房间设置 + 自停 + 收尾标记 + README
 python tools/ws.py probe-run 探针.ow               # 探针一条龙：盯着日志，跑完自动出差异表（不用用户复制）
 python tools/ws.py check-all                      # 回归全部样本（89 正 + 95 反例）
+python tools/ws.py perf 模式.ow                   # 性能排查与数组复用，--all 展开复核项，--json 供工具读取
 python tools/ws.py count 模式.ow                  # 元素数估算
 python tools/ws.py scaffold --rule 测试            # 生成最小骨架（默认死斗）
 python tools/ws.py scaffold --mode 占领要点 --rule 测试   # 其它模式骨架

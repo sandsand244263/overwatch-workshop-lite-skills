@@ -25,8 +25,8 @@ jobs:
       - name: 回归全部样本（逐条明细）
         run: python tools/ws.py check-all
 
-      - name: 发版门禁（生成器漂移 / selftest / 标定 / 模式 / 语料）
-        run: python tools/ws.py devcheck
+      - name: 公开包回归（生成器漂移 / selftest / 标定 / 模式 / 公开探针）
+        run: python tools/ws.py devcheck --public
 
       - name: 发布冒烟（源码版 + 混淆版产物必须过完整校验）
         run: python tools/selfcheck_publish.py

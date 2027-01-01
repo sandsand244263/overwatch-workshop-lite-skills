@@ -1704,6 +1704,11 @@ def cmd_devcheck(a):
     py = sys.executable
     tools = os.path.join(ROOT, "tools")
     verbose = getattr(a, "verbose", False)
+    public = getattr(a, "public", False)
+    if public and getattr(a, "corpus", False):
+        print("--public 与 --corpus 请分别运行。")
+        return 2
+    scope = ["--public"] if public else []
     fails = []
     fails_out = []          # (标签, 最后几行输出)：失败时必须把原因打出来，不然 CI 日志只剩一句「✗」
     t0 = time.time()
@@ -1826,9 +1831,12 @@ def cmd_devcheck(a):
     ver = "v" + m.group(1) if m else "版本号未读到"
     if rc != 0 and "版本号不一致" in out:
         ver = "版本号不一致（VERSION / SKILL.md / marketplace.json 三处要对齐）"
-    rc_s, out_s, _ = _devcheck_run([py, os.path.join(tools, "selfcheck_statements.py")], 300)
+    rc_s, out_s, _ = _devcheck_run([py, os.path.join(tools, "selfcheck_statements.py")] + scope, 300)
     if verbose:
         print("── selfcheck_statements ──\n%s" % out_s)
+    rc_p, out_p, _ = _devcheck_run([py, os.path.join(tools, "selfcheck_perf.py")], 120)
+    if verbose:
+        print("── selfcheck_perf ──\n%s" % out_p)
     m_s = re.search(r"结论：(全绿|红)", out_s)
     stmt_txt = m_s.group(1) if m_s else "输出未读到"
     if rc != 0:
@@ -1839,9 +1847,13 @@ def cmd_devcheck(a):
         note_fail("selfcheck_statements", out_s)
         fails.append("语句切分")
         print("[2/5] 自检              ✗ 语句切分%s → python tools/selfcheck_statements.py" % stmt_txt)
+    elif rc_p != 0:
+        note_fail("selfcheck_perf", out_p)
+        fails.append("性能分析")
+        print("[2/5] 自检              ✗ 性能分析回归失败 → python tools/selfcheck_perf.py")
     else:
         # 维护层自洽：清单(pipeline.tsv) ↔ 技能 SOP ↔ 仓库文件 三边一致，防止新增工具没人记得用
-        rc_a, out_a, _ = _devcheck_run([py, os.path.join(tools, "maintenance_audit.py"), "--quiet"], 120)
+        rc_a, out_a, _ = _devcheck_run([py, os.path.join(tools, "maintenance_audit.py"), "--quiet"] + scope, 120)
         if verbose:
             print("── maintenance_audit ──\n%s" % out_a)
         audit_txt = (out_a.strip().split("\n")[-1] if out_a.strip() else "未读到")
@@ -1892,7 +1904,7 @@ def cmd_devcheck(a):
     # 语料 + 被拒样本：只要本机配了其中一个就跑（被拒样本是游戏真拒过的原字节，见私有仓 rejected/）
     want_corpus = (getattr(a, "corpus", False) or bool(os.environ.get("WS_CORPUS"))
                    or bool(local_paths.corpus_dir()) or bool(local_paths.rejected_dir()))
-    if want_corpus:
+    if want_corpus and not public:
         rc, out, _ = _devcheck_run([py, os.path.join(tools, "corpus_check.py")], 1800)
         if verbose:
             print("── corpus ──\n%s" % out)
@@ -1904,7 +1916,7 @@ def cmd_devcheck(a):
             seg.append("语料/被拒 ✗")
             note_fail("corpus", out)
     else:
-        seg.append("语料/被拒 跳过（没配目录）")
+        seg.append("公开包模式，未运行私有语料回归" if public else "语料/被拒 跳过（没配目录）")
     if bad4:
         fails.append("标定/模式/语料")
         print("[4/5] calib/模式/语料      ✗ %s（%s）" % ("、".join(seg), "、".join(bad4)))
@@ -2126,6 +2138,7 @@ def main():
     p.add_argument("--corpus", action="store_true",
                    help="连真实语料一起跑（需 WS_CORPUS 指向 corpus/real；设了环境变量就自动跑）")
     p.add_argument("--verbose", action="store_true", help="打印每一步的原始输出（排查失败原因用）")
+    p.add_argument("--public", action="store_true", help="公开 CI 使用仓内探针和公开维护文档，不运行私有语料回归")
     p.set_defaults(func=cmd_devcheck)
 
     p = sub.add_parser("deliver", help="交付：固定三行（文件 / 怎么跑 / 看哪里），有必改就不打印")
@@ -2141,6 +2154,12 @@ def main():
     p = sub.add_parser("map-code", help="查地图的工坊编号（写进 .ow 用）")
     p.add_argument("name", nargs="?", default=None, help="地图名，支持部分匹配；不给则列全部")
     p.set_defaults(func=cmd_map_code)
+
+    p = sub.add_parser("perf", help="排查工坊负载、显示开销和重复数组运算，定位可复用的表达式")
+    p.add_argument("--all", action="store_true", help="也列出受触发频率和数据规模影响的复核项")
+    p.add_argument("--json", action="store_true", help="输出结构化结果")
+    p.add_argument("files", nargs="+", help="一个或多个 .ow/.txt 文件")
+    p.set_defaults(func=lambda a: __import__("perf").run(a))
 
     p = sub.add_parser("count", help="元素数估算")
     p.add_argument("--legacy", action="store_true", help="用旧的经验模型（小样本 37/37，大文件偏低一半）")
