@@ -1,0 +1,28 @@
+[00:00:09] [base] probe=RB9
+[00:00:10] [upWait25] ms=256.00 value=25.60 ok=1
+[00:00:10] [upRule25] ms=1008.00 value=100 ok=1
+[00:00:10] [upPoll25] ms=256.00 value=25.60 ok=1
+[00:00:11] [upWait50] ms=512.00 value=51.20 ok=1
+[00:00:11] [upRule50] ms=512.00 value=51.20 ok=1
+[00:00:11] [upPoll50] ms=512.00 value=51.20 ok=1
+[00:00:11] [upWait75] ms=752.00 value=75.20 ok=1
+[00:00:11] [upRule75] ms=752.00 value=75.20 ok=1
+[00:00:11] [upPoll75] ms=752.00 value=75.20 ok=1
+[00:00:11] [upLimit] ms=512.00 value=51.20 ok=1
+[00:00:11] [downWait50] ms=512.00 value=48.80 ok=1
+[00:00:12] [downRule50] ms=1008.00 value=0 ok=1
+[00:00:12] [downPoll50] ms=512.00 value=48.80 ok=1
+[00:00:12] [downLimit] ms=512.00 value=48.80 ok=1
+[00:00:12] [timeWait50] ms=512.00 value=51.20 ok=1
+[00:00:12] [timeRule50] ms=1008.00 value=100 ok=1
+[00:00:12] [timePoll50] ms=512.00 value=51.20 ok=1
+[00:00:12] [timeLimit] ms=512.00 value=51.20 ok=1
+[00:00:13] [stepWait50] ms=512.00 value=51.20 ok=1
+[00:00:13] [stepRule50] ms=512.00 value=51.20 ok=1
+[00:00:13] [stepPoll50] ms=512.00 value=51.20 ok=1
+[00:00:13] [stepLimit] ms=512.00 value=51.20 ok=1
+[00:00:13] [upDirect] ms=640.00 value=64.00 ok=1
+[00:00:13] [upAgain] ms=640.00 value=64.00 ok=1
+[00:00:13] [upMixed] ms=512.00 value=51.20 ok=1
+[00:00:13] [upMirror] ms=512.00 value=51.20 ok=1
+[00:00:14] [end] probe=RB9

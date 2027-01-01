@@ -1,0 +1,18 @@
+[00:00:09] [base] probe=RB10
+[00:00:10] [soloA] ms=1008.00 value=100 aux=0
+[00:00:11] [soloB] ms=1008.00 value=100 aux=0
+[00:00:12] [early] ms=1008.00 value=100 aux=0
+[00:00:13] [late] ms=1008.00 value=100 aux=0
+[00:00:14] [down] ms=1008.00 value=0 aux=0
+[00:00:16] [duration] ms=1008.00 value=100 aux=0
+[00:00:17] [limit] ms=720.00 value=72.00 aux=0
+[00:00:17] [poll64] ms=512.00 value=51.20 aux=0
+[00:00:18] [poll128] ms=512.00 value=51.20 aux=0
+[00:00:19] [already] ms=640.00 value=64.00 aux=0
+[00:00:21] [separate] ms=1008.00 value=100 aux=0
+[00:00:22] [condition] ms=1008.00 value=100 aux=0
+[00:00:23] [unrelated] ms=1008.00 value=100 aux=32
+[00:00:25] [reader] ms=1008.00 value=100 aux=99.20
+[00:00:25] [coupled] ms=512.00 value=51.20 aux=16
+[00:00:27] [soloC] ms=1008.00 value=100 aux=0
+[00:00:27] [end] probe=RB10

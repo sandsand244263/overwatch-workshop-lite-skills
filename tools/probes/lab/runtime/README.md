@@ -1,4 +1,20 @@
-# 工坊运行时回归 RB2 至 RB7
+# 工坊运行时回归 RB2 至 RB10
+
+## 数组、追踪与清理 RB8 至 RB10
+
+用 `python tools/selfcheck_runtime.py` 离线核对九份日志。下面三份记录来自 2027 年 1 月 1 日的单人测试，日志未注明客户端构建号。每组由标签与字段共同定位。保存实际读数供回放，重新实测时若时序发生变化应保留旧记录并分析差异。
+
+| 脚本 | 记录 | 范围 |
+|---|---|---|
+| [RB8](./RuntimeRB8.ow) | [日志](./RuntimeRB8.log.txt) · [126 项](./RuntimeRB8.expect.tsv) | 43 组。数组写入、过滤与反查、等待、单次赋值、追踪和资源计数 |
+| [RB9](./RuntimeRB9.ow) | [日志](./RuntimeRB9.log.txt) · [78 项](./RuntimeRB9.expect.tsv) | 26 组并行观察。部分等待过半在 512 毫秒继续，个别规则到 1008 毫秒才触发 |
+| [RB10](./RuntimeRB10.ow) | [日志](./RuntimeRB10.log.txt) · [48 项](./RuntimeRB10.expect.tsv) | 16 组分时观察。三次单独等过半都到终点才继续。另测超时、主动读取、跨规则条件和变量联动 |
+
+复测时每次用一份脚本替换空房间的规则，开启查看器日志，单人出生后保持前台，分别预留 15、12、30 秒。RB8 会临时改变慢动作再恢复，故意测试负下标，并生成和删除一个球体与一个图标。实体增量依次为 1、2、1、0。RB9 和 RB10 的时刻来自游戏内计时，不能换算成服务器负载。脚本中有意触发待复核的写法。
+
+```powershell
+python tools/ws.py probe-run tools/probes/lab/runtime/RuntimeRB10.ow --file tools/probes/lab/runtime/RuntimeRB10.log.txt --no-save
+```
 
 ## 搜索与保护条件 RB7
 

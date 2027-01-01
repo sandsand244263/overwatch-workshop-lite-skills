@@ -6,6 +6,8 @@ from collections import defaultdict
 
 import core
 import perf
+from runtime_chase import index_chases, check_chases
+from runtime_resources import check_resources
 from workshop_flow import parse_rules
 from runtime_vars import BARRIER, BRANCH, MAX_ITEMS, REF, call, integer, slot, var, write
 from runtime_paths import CallGraph, PathState
@@ -153,6 +155,7 @@ def analyze(text, include_all=False):
                 writers["全局." + other[1]].add(-1)
 
     graph = CallGraph(active, masked)
+    chase_index = index_chases(active)
     findings = []
     for i, rule, actions in active:
         def emit(stmt, code, reason, advice, priority=False, **info):
@@ -160,6 +163,8 @@ def analyze(text, include_all=False):
                                  event=rule.event, line=stmt.line, column=stmt.column,
                                  reason=reason, advice=advice, **info))
 
+        check_chases(chase_index, i, rule, actions, emit)
+        check_resources(rule, actions, emit)
         path = PathState(graph, rule, emit)
         ongoing = rule.event in ("持续 - 全局", "持续 - 每名玩家")
         flip = ongoing and any(not constant(c.text) for c in rule.conditions)

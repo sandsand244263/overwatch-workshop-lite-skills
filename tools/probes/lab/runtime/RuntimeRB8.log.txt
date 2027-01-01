@@ -1,0 +1,45 @@
+[00:00:09] [base] probe=RB8
+[00:00:09] [fil0] inline=0 saved=0 first=0
+[00:00:09] [sort0] n=1 raw=0 first=0
+[00:00:09] [fil1] inline=1 saved=1 first=1
+[00:00:09] [sort1] n=1 raw=1 first=1
+[00:00:09] [fil2] inline=1 saved=1 first=1
+[00:00:09] [sort2] n=2 raw=2 first=2
+[00:00:09] [fil3] inline=-1 saved=-1 first=-1
+[00:00:09] [sort3] n=0 raw=-1 first=-1
+[00:00:10] [fil4] inline=0 saved=0 first=0
+[00:00:10] [sort4] n=3 raw=2 first=2
+[00:00:10] [zero] idx=0 first=0 flag=0
+[00:00:10] [nums] raw=1 first=1 filter=0
+[00:00:10] [dups] dup=1 last=3 miss=-1
+[00:00:10] [truth0] any=1 hit=2 has=1
+[00:00:10] [truth1] any=1 hit=2 has=1
+[00:00:10] [truth2] any=1 hit=2 has=1
+[00:00:11] [truth3] any=1 hit=2 has=1
+[00:00:11] [truth4] any=0 hit=-1 has=0
+[00:00:11] [truth5] any=1 hit=2 has=1
+[00:00:11] [truth6] any=1 hit=1 has=1
+[00:00:11] [w000] n=3 head=77 tail=33
+[00:00:11] [w001] n=6 head=11 tail=77
+[00:00:11] [w010] n=3 head=20 tail=33
+[00:00:11] [w011] n=6 head=11 tail=9
+[00:00:12] [w100] n=1 head=77 tail=77
+[00:00:12] [w101] n=6 head=0 tail=77
+[00:00:12] [w110] n=1 head=9 tail=9
+[00:00:12] [w111] n=6 head=0 tail=9
+[00:00:12] [w200] n=1 head=77 tail=77
+[00:00:12] [w201] n=6 head=42 tail=77
+[00:00:12] [w210] n=1 head=51 tail=51
+[00:00:12] [w211] n=6 head=42 tail=9
+[00:00:13] [gap] three=0 four=0 five=77
+[00:00:13] [delneg] n=3 head=11 last=33
+[00:00:13] [deldup] n=2 one=33 hit=-1
+[00:00:13] [once] once=123 live=123
+[00:00:13] [ticks0] msA=0 msB=16.00 msC=32.00
+[00:00:14] [ticks1] msA=16.00 msB=32.00 msC=112.00
+[00:00:14] [ticks2] msA=16.00 msB=32.00 msC=112.00
+[00:00:15] [ticks3] msA=16.00 msB=32.00 msC=112.00
+[00:00:16] [chase] ms=1008.00 value=100
+[00:00:17] [create] ball=1 both=2 icon=1
+[00:00:17] [clean] start=0 remain=0
+[00:00:17] [end] probe=RB8

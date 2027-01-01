@@ -2170,7 +2170,7 @@ def main():
     p.add_argument("name", nargs="?", default=None, help="地图名，支持部分匹配；不给则列全部")
     p.set_defaults(func=cmd_map_code)
 
-    p = sub.add_parser("runtime", help="检查数组边界与初始化、跨子程序下标、等待重入和跨规则读写顺序")
+    p = sub.add_parser("runtime", help="检查数组边界与初始化、跨子程序下标、等待重入、规则顺序、追踪阈值和资源回收")
     p.add_argument("--all", action="store_true", help="同时列出需要结合触发路径复核的提示")
     p.add_argument("--json", action="store_true", help="输出结构化结果")
     p.add_argument("files", nargs="+", help="一个或多个中文工坊文件")

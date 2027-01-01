@@ -437,5 +437,110 @@ class SearchRegression(unittest.TestCase):
         self.assertFalse(logread.series(entries, "[vec2]raw"))
         self.assertEqual(rt.analyze(src, True)["counts"], {"array-search": 3})
 
+
+
+class Lifecycle(unittest.TestCase):
+    UP = "全局.T = 0;追踪全局变量频率(T,100,100,全部禁用);"
+    DOWN = "全局.T=135;持续追踪全局变量(T,0,135,全部禁用);"
+    HALF = "等待直到 (全局.T >= 50,1.300);"
+    EFFECT = "创建效果(所有玩家(所有队伍),球体,颜色(绿色),上,1,可见，位置和半径);"
+    SAVE = "全局.id = 最后创建的实体;"
+    HUD = "创建HUD文本(事件玩家,空,空,自定义字符串(\"X\"),上,0,颜色(白色),颜色(白色),颜色(白色),可见和字符串,默认可见度);"
+
+    def check(self, src, *want):
+        found = [h for h in hits(src) if h["code"].startswith(("chase-", "resource-"))]
+        self.assertEqual([h["code"] for h in found], list(want), src)
+        return found
+
+    def test_threshold(self):
+        for init, pred in [(self.UP, "全局.T>=50"), (self.UP, "50 <= 全局.T"),
+                           (self.UP, "全局变量(T) >= 50"),
+                           (self.DOWN, "全局.T == 11"), (self.DOWN, "全局.T < 0.100")]:
+            for wait in [rule(init + "等待直到(" + pred + ",5);"),
+                         rule(init) + rule(self.HALF.replace("全局.T >= 50", pred)),
+                         rule(init) + rule("", pred + ";")]:
+                hit, = self.check(wait, "chase-threshold")
+                self.assertFalse(hit["priority"])
+                self.assertEqual(hit["variable"], "全局.T")
+        src = rule("追踪玩家变量频率(事件玩家,T,假,1,全部禁用);", event="持续 - 每名玩家")
+        self.check(src + rule("", "事件玩家.T == 真;事件玩家.T < 0.100;", "持续 - 每名玩家"),
+                   "chase-threshold")
+        self.check(src + rule("", "全局.T < 0.100;"))
+        self.check(rule(self.UP + "等待(0.064,无视条件);" + self.HALF), "chase-threshold")
+
+    def test_no_threshold(self):
+        for end in ["停止追踪全局变量(T);" + self.HALF, "全局.T = 75;" + self.HALF,
+                    "等待(0.640,无视条件);" + self.HALF, "等待直到(全局.T>=100,1);",
+                    "等待直到(全局.T >= 50 && 全局.N >= 0,1);", "等待直到(全局.T>=50,0);",
+                    "等待直到(全局.T>=50 || 死亡(事件玩家),1);", "While(全局.T<50);" + WAIT + "End;",
+                    "If(假);" + self.HALF + "End;", "调用子程序(Other);" + self.HALF]:
+            self.check(rule(self.UP + end))
+        self.check(rule(self.DOWN + "等待直到(全局.T<=0,1);"))
+        self.check(rule(self.UP.replace("T = 0", "T = 60") + self.HALF))
+        self.check(rule("禁用 " + self.UP.split(";")[1] + ";" + self.HALF))
+        self.check(rule(self.UP) + rule("", "全局.T >= 100;"))
+        self.check(rule(self.UP) + rule("", "全局.T >= 50;", "玩家阵亡"))
+
+    def test_kind(self):
+        for obj, name, token, wrong in [(self.EFFECT, "效果", "最后创建的实体", "图标"),
+                                         (self.HUD, "HUD文本", "上一个文本ID", "地图文本")]:
+            self.check(rule(obj + f"消除{name}({token});"))
+            hit, = self.check(rule(obj + f"消除{wrong}({token});"), "resource-kind")
+            self.assertTrue(hit["priority"])
+        made = self.EFFECT + self.SAVE
+        hit, = self.check(rule(made + WAIT + "消除图标(全局.id);"), "resource-kind")
+        self.assertFalse(hit["priority"])
+        self.check(rule(made + "全局.id=0;消除图标(全局.id);"))
+        self.check(rule(made + "调用子程序(Other);消除图标(全局.id);"))
+        self.check(rule("If(全局.ok);" + made + "Else;消除图标(全局.id);End;"))
+        self.check(rule("禁用 " + made + "消除图标(全局.id);"))
+        self.check(rule(self.EFFECT + self.EFFECT + self.SAVE))
+        self.check(rule(made + made), "resource-replace")
+        self.check(rule(made + "全局.copy=全局.id;" + made))
+        self.check(rule(made + "消除效果(全局.id);" + made))
+        self.check(rule(self.HUD + self.EFFECT + "消除HUD文本(上一个文本ID);消除效果(最后创建的实体);"))
+
+    def test_resource_cycle(self):
+        def loop(body):
+            return rule("While(真);" + body + WAIT + "End;")
+        save = self.HUD + "事件玩家.HUD[0]=上一个文本ID;"
+        self.check(loop(save), "resource-loop")
+        for key in ("事件玩家.HUD", "首个(事件玩家.HUD)", "事件玩家.HUD[0]", "上一个文本ID"):
+            self.check(loop(save + f"消除HUD文本({key});"))
+        self.check(loop(self.EFFECT), "resource-loop")
+        self.check(loop(self.EFFECT + self.SAVE), "resource-loop")
+        self.check(loop(self.EFFECT + "修改全局变量(ids,添加至数组,最后创建的实体);"))
+        self.check(loop(self.EFFECT + "全局.ids[全局.i]=最后创建的实体;"))
+        self.check(loop(self.EFFECT + self.SAVE + "消除所有效果;"))
+        self.check(loop("消除效果(全局.id);" + self.EFFECT + self.SAVE))
+        self.check(rule(self.EFFECT + self.SAVE + WAIT + "循环;"), "resource-loop")
+        self.check(rule("For 全局变量(i,0,1,1);" + self.EFFECT + self.SAVE + "End;"))
+        self.check(rule("消除所有效果;", event="玩家离开比赛"), "resource-global")
+        self.check(rule("消除所有效果;"))
+        self.check(rule('小字体信息(事件玩家,自定义字符串("消除所有图标"));', event="玩家阵亡"))
+
+    def test_rb8_to_rb10(self):
+        for n, groups, count, risks in [(8, 43, 126, 1), (9, 26, 78, 13), (10, 16, 48, 12)]:
+            with self.subTest(probe=n):
+                stem = PROBES / f"RuntimeRB{n}"
+                src = stem.with_suffix(".ow").read_text(encoding="utf8")
+                log = stem.with_suffix(".log.txt").read_text(encoding="utf8")
+                entries = logread.probe_window(logread.parse(log), src)
+                rows, errors = logread.parse_expect_file(str(stem.with_suffix(".expect.tsv")))
+                self.assertFalse(errors)
+                self.assertEqual(len(entries), groups + 2)
+                self.assertEqual(len({r["key"] for r in rows}), count)
+                self.assertEqual(len(rows), count)
+                for row in rows:
+                    item, = logread.series(entries, row["key"])
+                    self.assertEqual(logread.judge(row, item[1], 1)[0], "通过", row["key"])
+                with self.assertRaises(ValueError):
+                    logread.probe_window(entries[:-1], src)
+                found = self.check(src, *(["chase-threshold"] * risks))
+                if n == 10:
+                    self.assertEqual({src.splitlines()[x["line"]-1].strip() for x in found
+                                      if x["observer"] == "持续条件"}, {"全局.glide >= 50;"})
+                    self.assertEqual(sum(x["observer"] == "跨规则等待" for x in found), 1)
+
 if __name__ == "__main__":
     unittest.main()

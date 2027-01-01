@@ -1,0 +1,392 @@
+设置
+{
+	主程序
+	{
+		描述: "单人出生后保持游戏在前台，约 30 秒自动完成。读数写入查看器。"
+		模式名称: "工坊行为回归 RB10"
+	}
+
+	模式
+	{
+		死斗
+		{
+			启用地图
+			{
+				地图工坊室内 972777519512064577
+			}
+		}
+
+		综合
+		{
+			游戏模式开始: 即时
+			随机英雄复生: 开启
+		}
+	}
+}
+
+变量
+{
+	全局:
+		0: stage
+		1: clockAt
+		2: glide
+		3: noise
+		4: readMs
+		5: readVal
+		6: observedAt
+		7: observedVal
+}
+
+规则("RB10 分时验证")
+{
+	事件
+	{
+		持续 - 全局;
+	}
+
+	动作
+	{
+		等待直到(游戏正在进行中 == 真, 120);
+		等待直到(已重生(主机玩家) == 真, 60);
+		等待(1, 无视条件);
+		记入查看器(自定义字符串("[base] probe=RB10"));
+		全局.glide = 0;
+		全局.noise = 0;
+		全局.observedAt = 0;
+		全局.observedVal = 0;
+		等待(0.080, 无视条件);
+		全局.clockAt = 总计消耗时间;
+		追踪全局变量频率(glide, 100, 100, 全部禁用);
+		等待直到(全局.glide >= 50, 1.300);
+		全局.readMs = (总计消耗时间 - 全局.clockAt) * 1000;
+		全局.readVal = 全局.glide;
+		停止追踪全局变量(glide);
+		全局.stage = 0;
+		记入查看器(自定义字符串("[soloA] ms={0} value={1} aux={2}", 全局.readMs, 全局.readVal, 全局.noise));
+		等待(0.128, 无视条件);
+		全局.glide = 0;
+		全局.noise = 0;
+		全局.observedAt = 0;
+		全局.observedVal = 0;
+		等待(0.080, 无视条件);
+		全局.clockAt = 总计消耗时间;
+		追踪全局变量频率(glide, 100, 100, 全部禁用);
+		等待直到(全局.glide >= 50, 1.300);
+		全局.readMs = (总计消耗时间 - 全局.clockAt) * 1000;
+		全局.readVal = 全局.glide;
+		停止追踪全局变量(glide);
+		全局.stage = 0;
+		记入查看器(自定义字符串("[soloB] ms={0} value={1} aux={2}", 全局.readMs, 全局.readVal, 全局.noise));
+		等待(0.128, 无视条件);
+		全局.glide = 0;
+		全局.noise = 0;
+		全局.observedAt = 0;
+		全局.observedVal = 0;
+		等待(0.080, 无视条件);
+		全局.clockAt = 总计消耗时间;
+		追踪全局变量频率(glide, 100, 100, 全部禁用);
+		等待直到(全局.glide >= 25, 1.300);
+		全局.readMs = (总计消耗时间 - 全局.clockAt) * 1000;
+		全局.readVal = 全局.glide;
+		停止追踪全局变量(glide);
+		全局.stage = 0;
+		记入查看器(自定义字符串("[early] ms={0} value={1} aux={2}", 全局.readMs, 全局.readVal, 全局.noise));
+		等待(0.128, 无视条件);
+		全局.glide = 0;
+		全局.noise = 0;
+		全局.observedAt = 0;
+		全局.observedVal = 0;
+		等待(0.080, 无视条件);
+		全局.clockAt = 总计消耗时间;
+		追踪全局变量频率(glide, 100, 100, 全部禁用);
+		等待直到(全局.glide >= 75, 1.300);
+		全局.readMs = (总计消耗时间 - 全局.clockAt) * 1000;
+		全局.readVal = 全局.glide;
+		停止追踪全局变量(glide);
+		全局.stage = 0;
+		记入查看器(自定义字符串("[late] ms={0} value={1} aux={2}", 全局.readMs, 全局.readVal, 全局.noise));
+		等待(0.128, 无视条件);
+		全局.glide = 100;
+		全局.noise = 0;
+		全局.observedAt = 0;
+		全局.observedVal = 0;
+		等待(0.080, 无视条件);
+		全局.clockAt = 总计消耗时间;
+		追踪全局变量频率(glide, 0, 100, 全部禁用);
+		等待直到(全局.glide <= 50, 1.300);
+		全局.readMs = (总计消耗时间 - 全局.clockAt) * 1000;
+		全局.readVal = 全局.glide;
+		停止追踪全局变量(glide);
+		全局.stage = 0;
+		记入查看器(自定义字符串("[down] ms={0} value={1} aux={2}", 全局.readMs, 全局.readVal, 全局.noise));
+		等待(0.128, 无视条件);
+		全局.glide = 0;
+		全局.noise = 0;
+		全局.observedAt = 0;
+		全局.observedVal = 0;
+		等待(0.080, 无视条件);
+		全局.clockAt = 总计消耗时间;
+		持续追踪全局变量(glide, 100, 1, 全部禁用);
+		等待直到(全局.glide >= 50, 1.300);
+		全局.readMs = (总计消耗时间 - 全局.clockAt) * 1000;
+		全局.readVal = 全局.glide;
+		停止追踪全局变量(glide);
+		全局.stage = 0;
+		记入查看器(自定义字符串("[duration] ms={0} value={1} aux={2}", 全局.readMs, 全局.readVal, 全局.noise));
+		等待(0.128, 无视条件);
+		全局.glide = 0;
+		全局.noise = 0;
+		全局.observedAt = 0;
+		全局.observedVal = 0;
+		等待(0.080, 无视条件);
+		全局.clockAt = 总计消耗时间;
+		追踪全局变量频率(glide, 100, 100, 全部禁用);
+		等待直到(全局.glide >= 50, 0.720);
+		全局.readMs = (总计消耗时间 - 全局.clockAt) * 1000;
+		全局.readVal = 全局.glide;
+		停止追踪全局变量(glide);
+		全局.stage = 0;
+		记入查看器(自定义字符串("[limit] ms={0} value={1} aux={2}", 全局.readMs, 全局.readVal, 全局.noise));
+		等待(0.128, 无视条件);
+		全局.glide = 0;
+		全局.noise = 0;
+		全局.observedAt = 0;
+		全局.observedVal = 0;
+		等待(0.080, 无视条件);
+		全局.clockAt = 总计消耗时间;
+		追踪全局变量频率(glide, 100, 100, 全部禁用);
+		While(全局.glide < 50 && 总计消耗时间 - 全局.clockAt < 1.300);
+		等待(0.064, 无视条件);
+		End;
+		全局.readMs = (总计消耗时间 - 全局.clockAt) * 1000;
+		全局.readVal = 全局.glide;
+		停止追踪全局变量(glide);
+		全局.stage = 0;
+		记入查看器(自定义字符串("[poll64] ms={0} value={1} aux={2}", 全局.readMs, 全局.readVal, 全局.noise));
+		等待(0.128, 无视条件);
+		全局.glide = 0;
+		全局.noise = 0;
+		全局.observedAt = 0;
+		全局.observedVal = 0;
+		等待(0.080, 无视条件);
+		全局.clockAt = 总计消耗时间;
+		追踪全局变量频率(glide, 100, 100, 全部禁用);
+		While(全局.glide < 50 && 总计消耗时间 - 全局.clockAt < 1.300);
+		等待(0.128, 无视条件);
+		End;
+		全局.readMs = (总计消耗时间 - 全局.clockAt) * 1000;
+		全局.readVal = 全局.glide;
+		停止追踪全局变量(glide);
+		全局.stage = 0;
+		记入查看器(自定义字符串("[poll128] ms={0} value={1} aux={2}", 全局.readMs, 全局.readVal, 全局.noise));
+		等待(0.128, 无视条件);
+		全局.glide = 0;
+		全局.noise = 0;
+		全局.observedAt = 0;
+		全局.observedVal = 0;
+		等待(0.080, 无视条件);
+		全局.clockAt = 总计消耗时间;
+		追踪全局变量频率(glide, 100, 100, 全部禁用);
+		等待(0.640, 无视条件);
+		等待直到(全局.glide >= 50, 1.300);
+		全局.readMs = (总计消耗时间 - 全局.clockAt) * 1000;
+		全局.readVal = 全局.glide;
+		停止追踪全局变量(glide);
+		全局.stage = 0;
+		记入查看器(自定义字符串("[already] ms={0} value={1} aux={2}", 全局.readMs, 全局.readVal, 全局.noise));
+		等待(0.128, 无视条件);
+		全局.glide = 0;
+		全局.noise = 0;
+		全局.observedAt = 0;
+		全局.observedVal = 0;
+		等待(0.080, 无视条件);
+		全局.clockAt = 总计消耗时间;
+		追踪全局变量频率(glide, 100, 100, 全部禁用);
+		全局.stage = 11;
+		等待(1.408, 无视条件);
+		全局.readMs = 全局.observedAt;
+		全局.readVal = 全局.observedVal;
+		停止追踪全局变量(glide);
+		全局.stage = 0;
+		记入查看器(自定义字符串("[separate] ms={0} value={1} aux={2}", 全局.readMs, 全局.readVal, 全局.noise));
+		等待(0.128, 无视条件);
+		全局.glide = 0;
+		全局.noise = 0;
+		全局.observedAt = 0;
+		全局.observedVal = 0;
+		等待(0.080, 无视条件);
+		全局.clockAt = 总计消耗时间;
+		追踪全局变量频率(glide, 100, 100, 全部禁用);
+		全局.stage = 12;
+		等待(1.408, 无视条件);
+		全局.readMs = 全局.observedAt;
+		全局.readVal = 全局.observedVal;
+		停止追踪全局变量(glide);
+		全局.stage = 0;
+		记入查看器(自定义字符串("[condition] ms={0} value={1} aux={2}", 全局.readMs, 全局.readVal, 全局.noise));
+		等待(0.128, 无视条件);
+		全局.glide = 0;
+		全局.noise = 0;
+		全局.observedAt = 0;
+		全局.observedVal = 0;
+		等待(0.080, 无视条件);
+		全局.clockAt = 总计消耗时间;
+		追踪全局变量频率(glide, 100, 100, 全部禁用);
+		全局.stage = 13;
+		等待直到(全局.glide >= 50, 1.300);
+		全局.readMs = (总计消耗时间 - 全局.clockAt) * 1000;
+		全局.readVal = 全局.glide;
+		停止追踪全局变量(glide);
+		全局.stage = 0;
+		记入查看器(自定义字符串("[unrelated] ms={0} value={1} aux={2}", 全局.readMs, 全局.readVal, 全局.noise));
+		等待(0.128, 无视条件);
+		全局.glide = 0;
+		全局.noise = 0;
+		全局.observedAt = 0;
+		全局.observedVal = 0;
+		等待(0.080, 无视条件);
+		全局.clockAt = 总计消耗时间;
+		追踪全局变量频率(glide, 100, 100, 全部禁用);
+		全局.stage = 14;
+		等待直到(全局.glide >= 50, 1.300);
+		全局.readMs = (总计消耗时间 - 全局.clockAt) * 1000;
+		全局.readVal = 全局.glide;
+		停止追踪全局变量(glide);
+		全局.stage = 0;
+		记入查看器(自定义字符串("[reader] ms={0} value={1} aux={2}", 全局.readMs, 全局.readVal, 全局.noise));
+		等待(0.128, 无视条件);
+		全局.glide = 0;
+		全局.noise = 0;
+		全局.observedAt = 0;
+		全局.observedVal = 0;
+		等待(0.080, 无视条件);
+		全局.clockAt = 总计消耗时间;
+		追踪全局变量频率(glide, 100, 100, 全部禁用);
+		全局.stage = 15;
+		等待直到(全局.glide >= 50 && 全局.noise >= 0, 1.300);
+		全局.readMs = (总计消耗时间 - 全局.clockAt) * 1000;
+		全局.readVal = 全局.glide;
+		停止追踪全局变量(glide);
+		全局.stage = 0;
+		记入查看器(自定义字符串("[coupled] ms={0} value={1} aux={2}", 全局.readMs, 全局.readVal, 全局.noise));
+		等待(0.128, 无视条件);
+		全局.glide = 0;
+		全局.noise = 0;
+		全局.observedAt = 0;
+		全局.observedVal = 0;
+		等待(0.080, 无视条件);
+		全局.clockAt = 总计消耗时间;
+		追踪全局变量频率(glide, 100, 100, 全部禁用);
+		等待直到(全局.glide >= 50, 1.300);
+		全局.readMs = (总计消耗时间 - 全局.clockAt) * 1000;
+		全局.readVal = 全局.glide;
+		停止追踪全局变量(glide);
+		全局.stage = 0;
+		记入查看器(自定义字符串("[soloC] ms={0} value={1} aux={2}", 全局.readMs, 全局.readVal, 全局.noise));
+		等待(0.128, 无视条件);
+		记入查看器(自定义字符串("[end] probe=RB10"));
+	}
+}
+
+规则("RB10 separate")
+{
+	事件
+	{
+		持续 - 全局;
+	}
+
+	条件
+	{
+		全局.stage == 11;
+	}
+
+	动作
+	{
+		等待直到(全局.glide >= 50, 1.300);
+		全局.observedAt = (总计消耗时间 - 全局.clockAt) * 1000;
+		全局.observedVal = 全局.glide;
+	}
+}
+
+规则("RB10 condition")
+{
+	事件
+	{
+		持续 - 全局;
+	}
+
+	条件
+	{
+		全局.stage == 12;
+		全局.glide >= 50;
+	}
+
+	动作
+	{
+		全局.observedAt = (总计消耗时间 - 全局.clockAt) * 1000;
+		全局.observedVal = 全局.glide;
+	}
+}
+
+规则("RB10 unrelated")
+{
+	事件
+	{
+		持续 - 全局;
+	}
+
+	条件
+	{
+		全局.stage == 13;
+	}
+
+	动作
+	{
+		While(全局.stage == 13);
+		全局.noise = 全局.noise + 1;
+		等待(0.032, 无视条件);
+		End;
+	}
+}
+
+规则("RB10 reader")
+{
+	事件
+	{
+		持续 - 全局;
+	}
+
+	条件
+	{
+		全局.stage == 14;
+	}
+
+	动作
+	{
+		While(全局.stage == 14);
+		全局.noise = 全局.glide;
+		等待(0.032, 无视条件);
+		End;
+	}
+}
+
+规则("RB10 coupled")
+{
+	事件
+	{
+		持续 - 全局;
+	}
+
+	条件
+	{
+		全局.stage == 15;
+	}
+
+	动作
+	{
+		While(全局.stage == 15);
+		全局.noise = 全局.noise + 1;
+		等待(0.032, 无视条件);
+		End;
+	}
+}
